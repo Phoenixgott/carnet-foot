@@ -1,0 +1,107 @@
+name: Outsiders – Ordinateur (Windows, Mac, Linux)
+
+# Compile l'application de bureau (Electron) à chaque push touchant l'app,
+# puis la publie dans la release fixe « outsiders-ordinateur » (liens de téléchargement permanents).
+on:
+  push:
+    paths:
+      - 'over15-methode/**'
+      - '.github/workflows/outsiders-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: outsiders-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Construire (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+            target: --win
+          - os: macos-latest
+            name: Mac
+            target: --mac
+          - os: ubuntu-latest
+            name: Linux
+            target: --linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: over15-methode
+        shell: bash
+    env:
+      DESKTOP_VERSION: 5.0.${{ github.run_number }}
+      APP_VERSION: 5.0.${{ github.run_number }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Dépendances
+        run: npm install --no-audit --no-fund
+      - name: Build web + préparation de l'app de bureau
+        run: npm run desktop:prepare
+      - name: Empaquetage Electron
+        run: npx electron-builder --projectDir desktop/app ${{ matrix.target }} --publish never
+      - name: Fichiers à publier
+        run: |
+          mkdir -p ../desktop-out
+          for f in release-desktop/Outsiders-*; do
+            case "$f" in *.blockmap|*.yml) ;; *) cp "$f" ../desktop-out/ ;; esac
+          done
+          ls -la ../desktop-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outsiders-${{ matrix.name }}
+          path: desktop-out/*
+          retention-days: 14
+
+  publish:
+    name: Publier
+    needs: build
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          pattern: outsiders-*
+          merge-multiple: true
+      - name: Release « outsiders-ordinateur »
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: outsiders-ordinateur
+          REPO: ${{ github.repository }}
+        run: |
+          ls -la out
+          test -n "$(ls out)"
+          cat > notes.md <<NOTES
+          ## Outsiders pour ordinateur — version 5.0.${GITHUB_RUN_NUMBER}
+
+          **Windows** : télécharge **Outsiders-Windows-Installer.exe**, ouvre-le. Si Windows affiche « Windows a protégé votre ordinateur », clique **Informations complémentaires** puis **Exécuter quand même** (l'application n'est pas signée par un éditeur payant).
+          Sans installation : **Outsiders-Windows-Portable.exe** se lance directement.
+
+          **Mac** : ouvre **Outsiders-Mac.dmg** et glisse Outsiders dans Applications. Au premier lancement : clic droit sur l'app → **Ouvrir** → **Ouvrir**.
+
+          **Linux** : **Outsiders-Linux.AppImage**, rends-le exécutable puis lance-le.
+
+          Tes paris du téléphone ne sont pas copiés automatiquement : utilise Réglages → Sauvegarder mes données sur le téléphone, puis Remettre une sauvegarde sur l'ordinateur.
+
+          Build ${GITHUB_SHA::7} · 18+ · Joueurs Info Service : 09 74 75 13 13
+          NOTES
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" --title "Outsiders pour ordinateur" --notes-file notes.md --latest=false
+          fi
+          gh release upload "$TAG" out/* --repo "$REPO" --clobber
+          gh release edit "$TAG" --repo "$REPO" --notes-file notes.md --latest=false
+          for f in out/*; do echo "https://github.com/$REPO/releases/download/$TAG/$(basename "$f")" >> "$GITHUB_STEP_SUMMARY"; done

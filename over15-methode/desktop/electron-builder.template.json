@@ -1,0 +1,75 @@
+{
+  "appId": "com.phoenixgott.outsiders",
+  "productName": "Outsiders",
+  "directories": {
+    "output": "../../release-desktop",
+    "buildResources": "../build"
+  },
+  "files": [
+    "**/*"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      },
+      {
+        "target": "portable",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "icon": "../build/icon.png"
+  },
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "shortcutName": "Outsiders",
+    "artifactName": "Outsiders-Windows-Installer.${ext}"
+  },
+  "portable": {
+    "artifactName": "Outsiders-Windows-Portable.${ext}"
+  },
+  "mac": {
+    "target": [
+      {
+        "target": "dmg",
+        "arch": [
+          "universal"
+        ]
+      }
+    ],
+    "category": "public.app-category.sports",
+    "icon": "../build/icon.png",
+    "identity": null,
+    "artifactName": "Outsiders-Mac.${ext}"
+  },
+  "linux": {
+    "target": [
+      "AppImage"
+    ],
+    "category": "Utility",
+    "icon": "../build/icon.png",
+    "artifactName": "Outsiders-Linux.${ext}",
+    "desktop": {
+      "entry": {
+        "Name": "Outsiders",
+        "StartupWMClass": "Outsiders"
+      }
+    },
+    "executableName": "outsiders"
+  },
+  "publish": [
+    {
+      "provider": "github",
+      "owner": "Phoenixgott",
+      "repo": "carnet-foot",
+      "releaseType": "release"
+    }
+  ],
+  "electronVersion": "__ELECTRON__"
+}

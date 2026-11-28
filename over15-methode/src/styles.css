@@ -2222,3 +2222,29 @@ textarea.input {
   border-color: var(--ink);
   box-shadow: 0 0 0 1px var(--ink);
 }
+
+/* ---------- Ordinateur et tablette : l'app dans une colonne centrée ---------- */
+@media (min-width: 620px) {
+  html,
+  body,
+  #root {
+    background: #efefed;
+  }
+
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.05);
+  }
+
+  .sheet {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  .sheet-backdrop {
+    justify-content: center;
+  }
+}

@@ -16,6 +16,21 @@ Lien direct vers la dernière version :
 
 L'ancien lien (`…/Over15-Methode.apk`) fonctionne toujours et donne la même application.
 
+## Sur ordinateur (Windows, Mac, Linux)
+
+La même application existe en version bureau (Electron) :
+
+- **Windows** : https://github.com/Phoenixgott/carnet-foot/releases/download/outsiders-ordinateur/Outsiders-Windows-Installer.exe
+  (ou sans installation : `Outsiders-Windows-Portable.exe`)
+- **Mac** : https://github.com/Phoenixgott/carnet-foot/releases/download/outsiders-ordinateur/Outsiders-Mac.dmg
+- **Linux** : https://github.com/Phoenixgott/carnet-foot/releases/download/outsiders-ordinateur/Outsiders-Linux.AppImage
+
+Le workflow `.github/workflows/outsiders-desktop.yml` les recompile à chaque modification. Le presse-papiers et les liens
+passent par un pont minimal (`desktop/preload.cjs`) ; les liens s'ouvrent dans le navigateur habituel. Les données sont
+propres à chaque appareil : on les transfère avec Sauvegarder / Remettre une sauvegarde.
+
+Développement : `npm run desktop` (lance l'app), `npm run desktop:dist` (fabrique l'installateur pour le système courant).
+
 ## Les écrans (design v4 : clair, gros boutons, un coach qui te guide)
 
 | Écran | Ce qu'il fait |

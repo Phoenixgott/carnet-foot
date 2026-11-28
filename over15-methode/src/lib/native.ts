@@ -9,6 +9,16 @@ import { getState } from './store';
 
 export const isNative = Capacitor.isNativePlatform();
 
+/** Pont fourni par l'application de bureau (Electron, voir desktop/preload.cjs). */
+interface DesktopBridge {
+  readText: () => Promise<string>;
+  writeText: (text: string) => Promise<boolean>;
+  openExternal: (url: string) => Promise<boolean>;
+  platform: string;
+}
+const desktop: DesktopBridge | undefined = typeof window !== 'undefined' ? (window as unknown as { outsidersDesktop?: DesktopBridge }).outsidersDesktop : undefined;
+export const isDesktop = !!desktop;
+
 function enabled() {
   return getState().settings.haptics;
 }
@@ -42,6 +52,10 @@ export const haptic = {
 };
 
 export async function openUrl(url: string) {
+  if (desktop) {
+    await desktop.openExternal(url);
+    return;
+  }
   if (/^(tel|mailto):/.test(url)) {
     window.location.href = url;
     return;
@@ -60,7 +74,8 @@ export async function openUrl(url: string) {
 /** Copie un texte dans le presse-papiers. */
 export async function copyText(text: string): Promise<boolean> {
   try {
-    if (isNative) await Clipboard.write({ string: text });
+    if (desktop) await desktop.writeText(text);
+    else if (isNative) await Clipboard.write({ string: text });
     else await navigator.clipboard.writeText(text);
     return true;
   } catch {
@@ -71,6 +86,7 @@ export async function copyText(text: string): Promise<boolean> {
 /** Lit le texte du presse-papiers (null si impossible). */
 export async function readText(): Promise<string | null> {
   try {
+    if (desktop) return await desktop.readText();
     if (isNative) {
       const r = await Clipboard.read();
       return typeof r.value === 'string' ? r.value : null;

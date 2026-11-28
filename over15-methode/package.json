@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "preview": "vite preview",
-    "android": "npm run build && (test -d android || npx cap add android) && node scripts/preparer-android.mjs && npx cap sync android"
+    "android": "npm run build && (test -d android || npx cap add android) && node scripts/preparer-android.mjs && npx cap sync android",
+    "desktop:prepare": "npm run build && node scripts/build-desktop.mjs",
+    "desktop": "npm run desktop:prepare && electron desktop/app",
+    "desktop:dist": "npm run desktop:prepare && electron-builder --projectDir desktop/app --publish never"
   },
   "dependencies": {
     "@capacitor/android": "8.6.0",
@@ -34,6 +37,8 @@
     "@vitejs/plugin-react": "6.3.0",
     "typescript": "6.0.3",
     "vite": "8.3.7",
-    "tsx": "4.21.0"
+    "tsx": "4.21.0",
+    "electron": "45.3.2",
+    "electron-builder": "26.18.1"
   }
 }
