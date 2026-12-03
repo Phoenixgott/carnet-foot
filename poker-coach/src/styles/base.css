@@ -78,6 +78,7 @@ strong { color: #fff; }
 .btn-ghost { background: transparent; }
 .btn-danger { background: #5a1d1d; border-color: #8a2d2d; color: #ffd6d6; }
 .btn-block { width: 100%; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 
 /* Grandes tuiles de navigation (accueil, hubs) */
 .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
