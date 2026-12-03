@@ -17,8 +17,9 @@ import { screen as glossary } from "./screens/glossary";
 import { screen as pushfold } from "./screens/pushfold";
 import { screen as responsible } from "./screens/responsible";
 import { screen as about } from "./screens/about";
+import { screen as table } from "./screens/table";
 
-const SCREENS: Screen[] = [home, calc, train, learn, bankroll, lessons, charts, glossary, pushfold, responsible, about];
+const SCREENS: Screen[] = [home, calc, train, learn, bankroll, lessons, charts, glossary, pushfold, responsible, about, table];
 const TABS: { id: string; icon: string; label: string }[] = [
   { id: "home", icon: "🏠", label: "Accueil" },
   { id: "calc", icon: "🧮", label: "Calculs" },
@@ -90,6 +91,7 @@ function render(): void {
 function tabFor(id: string): string {
   if (["lessons", "charts", "glossary", "pushfold"].includes(id)) return "learn";
   if (id === "responsible") return "bankroll";
+  if (id === "table") return "train";
   return "home";
 }
 

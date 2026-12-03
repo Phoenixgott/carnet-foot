@@ -43,6 +43,7 @@ export const screen: Screen = {
         tile("#/charts", "🟥", "Mains de départ", "Quelles mains jouer selon ta place", 2),
         tile("#/train", "🎯", "S'entraîner", "Quiz et exercices pour progresser", 3),
         tile("#/calc", "🧮", "Calculs", "Équité, cotes du pot, outs", 4),
+        tile("#/table", "🃏", "Table d'entraînement", "Joue contre l'ordinateur, sans argent"),
         tile("#/pushfold", "⚡", "Tapis ou passe", "Tournois : jouer avec peu de jetons"),
         tile("#/bankroll", "💰", "Ma bankroll", "Sessions, résultats, limites"),
       ),
