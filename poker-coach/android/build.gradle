@@ -1,0 +1,4 @@
+// Android Gradle Plugin 8.13.x : compatible avec Gradle 8.13 à 8.14.x (wrapper : 8.14.3).
+plugins {
+    id "com.android.application" version "8.13.2" apply false
+}

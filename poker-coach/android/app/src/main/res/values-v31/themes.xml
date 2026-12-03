@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ : écran de démarrage sur fond vert feutre (icône de l'app au centre). -->
+    <style name="Theme.PokerCoach" parent="Base.Theme.PokerCoach">
+        <item name="android:windowSplashScreenBackground">@color/feutre</item>
+    </style>
+</resources>

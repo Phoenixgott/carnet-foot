@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Vert feutre foncé : couleur de thème (identique à <meta name="theme-color"> de index.html). -->
+    <color name="feutre">#FF0D3B2A</color>
+    <color name="or">#FFE8C15A</color>
+</resources>

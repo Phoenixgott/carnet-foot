@@ -1,0 +1,12 @@
+# Sorties de build Android (scripts/build-apk.sh)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/www/
+apk-out/
+
+# Clés de signature : jamais dans le dépôt
+*.jks
+*.keystore
+*.p12

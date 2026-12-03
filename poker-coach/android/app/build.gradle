@@ -1,0 +1,116 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id "com.android.application"
+}
+
+// ---------------------------------------------------------------------------
+// Version : lue dans package.json (source unique de vérité).
+// versionCode = majeur * 10000 + mineur * 100 + correctif (1.2.3 → 10203).
+// ---------------------------------------------------------------------------
+def fichierPackage = rootProject.file("../package.json")
+if (!fichierPackage.exists()) {
+    throw new GradleException("package.json introuvable : ${fichierPackage}")
+}
+def versionApp = (new JsonSlurper().parse(fichierPackage).version ?: "").toString()
+def morceaux = (versionApp =~ /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/)
+if (!morceaux.matches()) {
+    throw new GradleException("Version invalide dans package.json : « ${versionApp} » (attendu : X.Y.Z, ex. 1.2.3)")
+}
+def majeur = morceaux.group(1) as int
+def mineur = morceaux.group(2) as int
+def correctif = morceaux.group(3) as int
+if (mineur > 99 || correctif > 99) {
+    throw new GradleException("Version ${versionApp} : mineur et correctif doivent rester ≤ 99 pour calculer le versionCode.")
+}
+def codeVersion = majeur * 10000 + mineur * 100 + correctif
+if (codeVersion < 1) {
+    throw new GradleException("Version ${versionApp} : le versionCode doit être ≥ 1 (utiliser au moins 0.0.1).")
+}
+
+// ---------------------------------------------------------------------------
+// Signature : clé fournie par variables d'environnement (jamais dans le dépôt).
+//   POKERCOACH_KEYSTORE           chemin du fichier .jks / .p12
+//   POKERCOACH_KEYSTORE_PASSWORD  mot de passe du magasin de clés
+//   POKERCOACH_KEY_ALIAS          alias de la clé (défaut : pokercoach)
+//   POKERCOACH_KEY_PASSWORD       mot de passe de la clé (défaut : celui du magasin)
+// Sans ces variables, la version « release » est signée avec la clé debug locale.
+// scripts/build-apk.sh renseigne ces variables automatiquement (voir docs/APK.md).
+// ---------------------------------------------------------------------------
+def cheminCle = System.getenv("POKERCOACH_KEYSTORE")
+def motDePasseMagasin = System.getenv("POKERCOACH_KEYSTORE_PASSWORD")
+def cleFournie = cheminCle != null && !cheminCle.isEmpty()
+if (cleFournie) {
+    if (!file(cheminCle).exists()) {
+        throw new GradleException("POKERCOACH_KEYSTORE pointe vers un fichier absent : ${cheminCle}")
+    }
+    if (motDePasseMagasin == null || motDePasseMagasin.isEmpty()) {
+        throw new GradleException("POKERCOACH_KEYSTORE est défini mais POKERCOACH_KEYSTORE_PASSWORD est vide.")
+    }
+}
+
+android {
+    namespace = "fr.pokercoach.app"
+    compileSdk = 36
+    buildToolsVersion = "35.0.0"
+
+    defaultConfig {
+        applicationId = "fr.pokercoach.app"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = codeVersion
+        versionName = versionApp
+    }
+
+    signingConfigs {
+        if (cleFournie) {
+            release {
+                storeFile = file(cheminCle)
+                storePassword = motDePasseMagasin
+                keyAlias = System.getenv("POKERCOACH_KEY_ALIAS") ?: "pokercoach"
+                keyPassword = System.getenv("POKERCOACH_KEY_PASSWORD") ?: motDePasseMagasin
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            signingConfig = cleFournie ? signingConfigs.release : signingConfigs.debug
+            vcsInfo.include = false // pas d'informations Git dans l'APK
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig = false
+    }
+
+    // Fichiers inutiles à l'exécution (métadonnées Kotlin/AndroidX des bibliothèques, sans réflexion).
+    packaging {
+        resources {
+            excludes += ["kotlin/**", "META-INF/*.version", "META-INF/*.kotlin_module", "DebugProbesKt.bin"]
+        }
+    }
+
+    // Pas de bloc de métadonnées de dépendances (destiné au Play Store) dans l'APK.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+if (!cleFournie) {
+    logger.lifecycle("Poker Coach : aucune clé POKERCOACH_KEYSTORE fournie, signature avec la clé debug.")
+}
+
+dependencies {
+    // WebViewAssetLoader : sert dist/ depuis les assets sous https://appassets.androidplatform.net/
+    implementation "androidx.webkit:webkit:1.18.0"
+}

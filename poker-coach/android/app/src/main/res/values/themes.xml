@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thème sombre sans barre d'action : la WebView occupe tout l'écran. -->
+    <style name="Base.Theme.PokerCoach" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/feutre</item>
+        <item name="android:colorPrimary">@color/feutre</item>
+        <item name="android:colorPrimaryDark">@color/feutre</item>
+        <item name="android:colorAccent">@color/or</item>
+        <item name="android:statusBarColor">@color/feutre</item>
+        <item name="android:navigationBarColor">@color/feutre</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.PokerCoach" parent="Base.Theme.PokerCoach" />
+</resources>

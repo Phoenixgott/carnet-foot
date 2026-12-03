@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône monochrome (Android 13+, icônes à thème) : même dessin, une seule couleur teintée par le système. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M25,54 A29,29 0 1,1 83,54 A29,29 0 1,1 25,54 Z"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF" />
+    <path
+        android:pathData="M81.95,61.75 A29,29 0 0,1 79.24,68.28 M68.28,79.24 A29,29 0 0,1 61.75,81.95 M46.25,81.95 A29,29 0 0,1 39.72,79.24 M28.76,68.28 A29,29 0 0,1 26.05,61.75 M26.05,46.25 A29,29 0 0,1 28.76,39.72 M39.72,28.76 A29,29 0 0,1 46.25,26.05 M61.75,26.05 A29,29 0 0,1 68.28,28.76 M79.24,39.72 A29,29 0 0,1 81.95,46.25"
+        android:strokeWidth="5"
+        android:strokeColor="#FFFFFFFF" />
+    <path
+        android:pathData="M54,35.6 C54,35.6 38,46.8 38,56.4 C38,62 42.8,65.2 47.6,64.4 C50,64 52,62.8 52.8,61.2 C52,66 50.8,69.2 48.4,72.4 L59.6,72.4 C57.2,69.2 56,66 55.2,61.2 C56,62.8 58,64 60.4,64.4 C65.2,65.2 70,62 70,56.4 C70,46.8 54,35.6 54,35.6 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

@@ -1,0 +1,20 @@
+// Projet Android de Poker Coach : une coque WebView autour de la web app (dist/).
+// Construction : bash scripts/build-apk.sh (voir docs/APK.md).
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "PokerCoach"
+include(":app")
