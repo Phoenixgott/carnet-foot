@@ -6,13 +6,18 @@
 /* ------------------------------------------------------------------ */
 /* Positions (table 6-max, ordre d'action préflop)                     */
 /* ------------------------------------------------------------------ */
-export type Position = "UTG" | "HJ" | "CO" | "BTN" | "SB" | "BB";
+export type Position = "UTG" | "UTG1" | "UTG2" | "LJ" | "HJ" | "CO" | "BTN" | "SB" | "BB";
 export const POSITIONS_6MAX: readonly Position[] = ["UTG", "HJ", "CO", "BTN", "SB", "BB"];
+/** Table pleine (tournois à 9 joueurs). À 8 joueurs, retirer UTG2. */
+export const POSITIONS_9MAX: readonly Position[] = ["UTG", "UTG1", "UTG2", "LJ", "HJ", "CO", "BTN", "SB", "BB"];
 export const POSITION_NAMES_FR: Record<Position, string> = {
   UTG: "UTG (premier de parole)",
+  UTG1: "UTG+1 (deuxième de parole)",
+  UTG2: "UTG+2 (troisième de parole)",
+  LJ: "LJ (lojack, milieu de parole)",
   HJ: "HJ (hijack)",
-  CO: "CO (cutoff)",
-  BTN: "BTN (bouton)",
+  CO: "CO (cutoff, avant le bouton)",
+  BTN: "BTN (bouton, parle en dernier)",
   SB: "SB (petite blinde)",
   BB: "BB (grosse blinde)",
 };
