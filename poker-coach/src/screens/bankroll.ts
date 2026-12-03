@@ -1,5 +1,5 @@
 /**
- * Écran « Bankroll » (#/bankroll) — propriétaire : agent E (bankroll et jeu responsable).
+ * Écran « Bankroll » (#/bankroll) — propriétaire : agent E (bankroll et jeu responsable).
  * Bankroll de départ, sessions notées, statistiques, courbe, limite conseillée, alertes, sauvegarde.
  */
 import "./bankroll.css";
@@ -61,11 +61,11 @@ const MOODS: { value: number; icon: string; label: string }[] = [
 
 const LIMIT_CHIPS: Record<GameFormat, string[]> = {
   cash: ["NL2", "NL5", "NL10", "NL25"],
-  tournoi: ["Tournoi 1 €", "Tournoi 2 €", "Tournoi 5 €", "Tournoi 10 €"],
-  sitgo: ["Sit & go 1 €", "Sit & go 2 €", "Sit & go 5 €", "Sit & go 10 €"],
+  tournoi: ["Tournoi 1 €", "Tournoi 2 €", "Tournoi 5 €", "Tournoi 10 €"],
+  sitgo: ["Sit & go 1 €", "Sit & go 2 €", "Sit & go 5 €", "Sit & go 10 €"],
 };
 
-const LIMIT_PLACEHOLDER: Record<GameFormat, string> = { cash: "ex. NL5", tournoi: "ex. Tournoi 5 €", sitgo: "ex. Sit & go 2 €" };
+const LIMIT_PLACEHOLDER: Record<GameFormat, string> = { cash: "ex. NL5", tournoi: "ex. Tournoi 5 €", sitgo: "ex. Sit & go 2 €" };
 
 const MONEY_HELP: Record<GameFormat, { buyIn: string; cashOut: string }> = {
   cash: { buyIn: "Toutes tes caves, recaves comprises.", cashOut: "Ce que tu avais en quittant la table." },
@@ -89,7 +89,7 @@ function statTile(label: string, value: string, help: Child, tone: "good" | "bad
 }
 
 /* ------------------------------------------------------------------ */
-/* Formulaire « Noter une session »                                    */
+/* Formulaire « Noter une session »                                    */
 /* ------------------------------------------------------------------ */
 
 function sessionForm(existing: Session | null, sessions: Session[], onSave: (s: Session) => void, onCancel: () => void): HTMLElement {
@@ -114,7 +114,7 @@ function sessionForm(existing: Session | null, sessions: Session[], onSave: (s: 
   const resultLine = h("div", { class: "br-form-result" });
   const drawResult = () => {
     if (draft.buyIn === null || draft.cashOut === null) {
-      resultLine.replaceChildren(h("span", { class: "muted" }, "Résultat de la session : remplis « mis » et « récupéré »."));
+      resultLine.replaceChildren(h("span", { class: "muted" }, "Résultat de la session : remplis « mis » et « récupéré »."));
       return;
     }
     const net = sessionNet({ buyIn: draft.buyIn, cashOut: draft.cashOut });
@@ -332,7 +332,7 @@ function alertsBlock(sessions: Session[], start: number | null, bankroll: number
       const rec = a.advice.recommended;
       items.push(h("div", { class: "callout callout-warning" },
         h("strong", null, `Descends de limite (${FORMAT_LABELS[a.format].toLowerCase()}). `),
-        `Pour jouer « ${a.limite} », il faudrait ${euros(a.needed)} de bankroll et tu as ${euros(a.bankroll)}. `,
+        `Pour jouer « ${a.limite} », il faudrait ${euros(a.needed)} de bankroll et tu as ${euros(a.bankroll)}. `,
         rec ? `Redescends à ${a.format === "cash" ? rec.label : `${rec.label} maximum`} le temps de te refaire une marge. ` : "Même la plus petite limite est trop chère pour l'instant : entraîne-toi ici en attendant. ",
         "Ce n'est pas un échec : c'est exactement ce que font les joueurs qui durent."));
     }
@@ -357,7 +357,7 @@ function statsPanel(sessions: Session[]): HTMLElement {
   if (st.tournamentRoi !== null) {
     const back = 100 * (1 + st.tournamentRoi);
     tiles.push(statTile("ROI tournois et sit & go", `${st.tournamentRoi > 0 ? "+" : ""}${pct(st.tournamentRoi, 0)}`,
-      `Pour 100 € d'inscriptions, tu as récupéré ${Math.round(back)}\u00a0€.`, toneOf(st.tournamentRoi)));
+      `Pour 100 € d'inscriptions, tu as récupéré ${Math.round(back)}\u00a0€.`, toneOf(st.tournamentRoi)));
   }
   if (st.best) tiles.push(statTile("Meilleure session", signedEuros(sessionNet(st.best)), `Ta meilleure session, le ${formatDateFR(st.best.date)}.`, toneOf(sessionNet(st.best))));
   if (st.worst) tiles.push(statTile("Pire session", signedEuros(sessionNet(st.worst)), `Ta moins bonne session, le ${formatDateFR(st.worst.date)}.`, toneOf(sessionNet(st.worst))));
@@ -378,7 +378,7 @@ function statsPanel(sessions: Session[]): HTMLElement {
       tiles),
     st.count < 30
       ? h("div", { class: "callout callout-info small" },
-          `Avec ${st.count} session${st.count > 1 ? "s" : ""}, ces chiffres dépendent surtout de la chance (la « variance »). Ils deviennent parlants après des centaines d'heures de jeu : ne t'emballe pas, ne te décourage pas.`)
+          `Avec ${st.count} session${st.count > 1 ? "s" : ""}, ces chiffres dépendent surtout de la chance (la « variance »). Ils deviennent parlants après des centaines d'heures de jeu : ne t'emballe pas, ne te décourage pas.`)
       : null,
   );
 }
@@ -423,9 +423,9 @@ function advicePanel(start: number | null, bankroll: number): HTMLElement {
     "🎚️ Quelle limite pour moi ?",
     h("p", { class: "small" }, "Même les meilleurs joueurs traversent de longues mauvaises séries. Pour les encaisser sans tout perdre, on ne joue à chaque fois qu'une petite part de sa bankroll. La règle prudente de l'app :"),
     h("ul", { class: "br-rules small" },
-      h("li", null, richText(`**Cash game : ${DEFAULT_RULES.cashBuyIns} caves.** Une cave = 100 grosses blindes (en NL5, 100 × 0,05 € = 5 €). Il faut donc ${euros(ex5.buyIn * DEFAULT_RULES.cashBuyIns)} pour jouer en NL5.`)),
-      h("li", null, richText(`**Tournois : ${DEFAULT_RULES.tournamentBuyIns} inscriptions.** Pour des tournois à 5 €, il faut ${euros(5 * DEFAULT_RULES.tournamentBuyIns)}.`)),
-      h("li", null, richText(`**Sit & go : ${DEFAULT_RULES.sitgoBuyIns} inscriptions.** Pour des sit & go à 2 €, il faut ${euros(2 * DEFAULT_RULES.sitgoBuyIns)}.`))),
+      h("li", null, richText(`**Cash game : ${DEFAULT_RULES.cashBuyIns} caves.** Une cave = 100 grosses blindes (en NL5, 100 × 0,05 € = 5 €). Il faut donc ${euros(ex5.buyIn * DEFAULT_RULES.cashBuyIns)} pour jouer en NL5.`)),
+      h("li", null, richText(`**Tournois : ${DEFAULT_RULES.tournamentBuyIns} inscriptions.** Pour des tournois à 5 €, il faut ${euros(5 * DEFAULT_RULES.tournamentBuyIns)}.`)),
+      h("li", null, richText(`**Sit & go : ${DEFAULT_RULES.sitgoBuyIns} inscriptions.** Pour des sit & go à 2 €, il faut ${euros(2 * DEFAULT_RULES.sitgoBuyIns)}.`))),
     start === null
       ? h("div", { class: "callout callout-info small" }, "Indique ta bankroll de départ en haut de l'écran pour voir la limite faite pour toi.")
       : h("div", null,

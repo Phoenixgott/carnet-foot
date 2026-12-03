@@ -14,7 +14,7 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   return el;
 }
 
-/** Pas « rond » (1, 2, 5 × 10^n) pour environ `target` graduations. */
+/** Pas « rond » (1, 2, 5 × 10^n) pour environ `target` graduations. */
 export function niceStep(range: number, target = 4): number {
   if (!(range > 0)) return 1;
   const raw = range / target;
@@ -23,13 +23,13 @@ export function niceStep(range: number, target = 4): number {
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;
 }
 
-/** Montant court pour un axe : « 120 € », « −40 € », « 1,5 k€ ». */
+/** Montant court pour un axe : « 120 € », « −40 € », « 1,5 k€ ». */
 function axisLabel(v: number): string {
   const sign = v < 0 ? "−" : "";
   const a = Math.abs(v);
   if (a >= 10_000) return `${sign}${Math.round(a / 1000)} k€`;
   if (a >= 1000) return `${sign}${(a / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} k€`;
-  return `${sign}${a.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €`;
+  return `${sign}${a.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €`;
 }
 
 /**
@@ -111,7 +111,7 @@ export function resultsCurve(points: CurvePoint[]): HTMLElement {
     hoverDot.setAttribute("visibility", "visible");
     tip.replaceChildren(
       i === 0
-        ? h("div", null, h("strong", null, "Départ"), h("div", null, "Avant ta première session : 0 €"))
+        ? h("div", null, h("strong", null, "Départ"), h("div", null, "Avant ta première session : 0 €"))
         : h(
             "div",
             null,
@@ -135,7 +135,7 @@ export function resultsCurve(points: CurvePoint[]): HTMLElement {
   return wrap;
 }
 
-/** Barres horizontales « résultat par mois » (partent du centre : gains à droite, pertes à gauche). */
+/** Barres horizontales « résultat par mois » (partent du centre : gains à droite, pertes à gauche). */
 export function monthBars(months: MonthSummary[]): HTMLElement {
   const maxAbs = Math.max(1, ...months.map((m) => Math.abs(m.net)));
   return h(

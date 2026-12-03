@@ -1,5 +1,5 @@
 /**
- * Écran « Jeu responsable » (#/responsible) — propriétaire : agent E (bankroll et jeu responsable).
+ * Écran « Jeu responsable » (#/responsible) — propriétaire : agent E (bankroll et jeu responsable).
  * Limites personnelles, pause volontaire, checklist avant de jouer, auto-test, outils de la salle, contacts.
  */
 import "./bankroll.css";
@@ -48,16 +48,17 @@ function pausePanel(redraw: () => void): HTMLElement {
       h("p", null, "Ta pause se termine ", h("strong", null, formatDateTime(pause!.until)), ` (encore ${formatRemaining(pauseRemaining(pause, now))}).`),
       h("p", { class: "small" }, "Pendant ta pause, l'écran Bankroll te rappelle ta décision. Profites-en pour faire autre chose : sport, amis, une série… ou réviser une leçon."),
       h("div", { class: "callout callout-info small" },
-        "Cette app ne peut pas bloquer la salle de poker. Pour une vraie coupure, active aussi l'auto-exclusion dans ton compte (voir « Les outils de ta salle » plus bas)."),
+        "Cette app ne peut pas bloquer la salle de poker. Pour une vraie coupure, active aussi l'auto-exclusion dans ton compte (voir « Les outils de ta salle » plus bas)."),
       button("Lever ma pause", async () => {
         const ok = await confirmDialog({
           title: "Lever ta pause ?",
           message: h("div", null,
             h("p", null, `Tu avais décidé, à tête reposée, de faire une pause jusqu'à ${formatDateTime(pause!.until)}.`),
-            h("p", null, "Si l'envie de rejouer vient d'une perte à « récupérer », c'est justement le moment de tenir bon.")),
+            h("p", null, "Si l'envie de rejouer vient d'une perte à « récupérer », c'est justement le moment de tenir bon.")),
           ok: "Oui, lever la pause",
           cancel: "Non, je garde ma pause",
           tone: "danger",
+          cancelTone: "primary",
         });
         if (!ok) return;
         savePause(null);
@@ -68,7 +69,7 @@ function pausePanel(redraw: () => void): HTMLElement {
   }
   return panel(
     "⏸️ Faire une pause",
-    h("p", { class: "small" }, "Après une grosse perte, quand tu sens que tu joues pour « te refaire », ou juste pour souffler : choisis une durée. L'app te le rappellera si tu veux noter une nouvelle session."),
+    h("p", { class: "small" }, "Après une grosse perte, quand tu sens que tu joues pour « te refaire », ou juste pour souffler : choisis une durée. L'app te le rappellera si tu veux noter une nouvelle session."),
     h("div", { class: "br-pause-grid" },
       PAUSE_OPTIONS.map((o) => button(o.label, () => {
         const p = startPause(o.hours, Date.now());
@@ -87,7 +88,7 @@ function pausePanel(redraw: () => void): HTMLElement {
 
 const LIMIT_FIELDS: { key: keyof PersonalLimits; label: string; suffix: string; help: string; step: number }[] = [
   { key: "lossPerDay", label: "Perte max par jour", suffix: "€", help: "Quand tu as perdu ça dans la journée, tu arrêtes jusqu'au lendemain.", step: 1 },
-  { key: "lossPerMonth", label: "Perte max par mois", suffix: "€", help: "Le budget « loisir poker » du mois, comme pour une sortie ou un abonnement.", step: 1 },
+  { key: "lossPerMonth", label: "Perte max par mois", suffix: "€", help: "Le budget « loisir poker » du mois, comme pour une sortie ou un abonnement.", step: 1 },
   { key: "sessionMinutes", label: "Durée max d'une session", suffix: "min", help: "Après 1 h 30 ou 2 h, la fatigue fait faire des erreurs. Mets une alarme.", step: 15 },
   { key: "sessionsPerWeek", label: "Sessions max par semaine", suffix: "sessions", help: "Compté du lundi au dimanche. Garde des soirées sans poker.", step: 1 },
 ];
@@ -136,7 +137,7 @@ function limitsPanel(): HTMLElement {
 }
 
 /* ------------------------------------------------------------------ */
-/* Checklist « Avant de jouer »                                        */
+/* Checklist « Avant de jouer »                                        */
 /* ------------------------------------------------------------------ */
 
 const CHECKLIST: { id: string; text: string }[] = [
@@ -145,7 +146,7 @@ const CHECKLIST: { id: string; text: string }[] = [
   { id: "budget", text: "J'ai fixé mon budget pour cette session, et je m'y tiens." },
   { id: "duree", text: "J'ai fixé ma durée de jeu (alarme réglée)." },
   { id: "humeur", text: "Je suis de bonne humeur : ni énervé, ni triste, ni stressé." },
-  { id: "refaire", text: "Je ne joue pas pour « me refaire » d'une perte." },
+  { id: "refaire", text: "Je ne joue pas pour « me refaire » d'une perte." },
 ];
 
 function checklistPanel(): HTMLElement {
@@ -153,7 +154,7 @@ function checklistPanel(): HTMLElement {
   const stored = load<{ date?: string; checked?: unknown }>(KEYS.checklist, {});
   const checked = new Set<string>(stored.date === today && Array.isArray(stored.checked) ? stored.checked.filter((x): x is string => typeof x === "string") : []);
   const list = h("div", { class: "stack" });
-  const verdict = h("div", { role: "status" });
+  const verdict = h("div", { role: "status", class: "rg-verdict" });
   const persist = () => save(KEYS.checklist, { date: today, checked: [...checked] });
   const drawVerdict = () => {
     const missing = CHECKLIST.length - CHECKLIST.filter((c) => checked.has(c.id)).length;
@@ -234,10 +235,10 @@ function selfTestPanel(): HTMLElement {
         h("p", null, h("strong", null, "Rien d'inquiétant dans tes réponses. ")),
         h("p", { style: "margin:0" }, "Continue à jouer avec des limites et des pauses, et refais ce test de temps en temps : les choses peuvent changer.")),
       orange: h("div", { class: "callout callout-warning" },
-        h("p", null, h("strong", null, `Tu as répondu « oui » à ${r.score} question${r.score > 1 ? "s" : ""}. `), "Ce n'est pas grave en soi, mais ce sont des signaux à surveiller."),
-        h("p", { style: "margin:0" }, "Fixe des limites ci-dessus, fais des pauses, et n'hésite pas à en parler : Joueurs Info Service répond à toutes les questions, même « juste pour savoir ».")),
+        h("p", null, h("strong", null, `Tu as répondu « oui » à ${r.score} question${r.score > 1 ? "s" : ""}. `), "Ce n'est pas grave en soi, mais ce sont des signaux à surveiller."),
+        h("p", { style: "margin:0" }, "Fixe des limites ci-dessus, fais des pauses, et n'hésite pas à en parler : Joueurs Info Service répond à toutes les questions, même « juste pour savoir ».")),
       rouge: h("div", { class: "callout callout-danger" },
-        h("p", null, h("strong", null, `Tu as répondu « oui » à ${r.score} questions. `), "Ça vaut vraiment le coup d'en parler à quelqu'un."),
+        h("p", null, h("strong", null, `Tu as répondu « oui » à ${r.score} questions. `), "Ça vaut vraiment le coup d'en parler à quelqu'un."),
         h("p", null, "Ce n'est pas une faiblesse : beaucoup de joueurs passent par là, et de l'aide gratuite et confidentielle existe. Une pause (ci-dessus) et l'auto-exclusion de ta salle peuvent aussi t'aider tout de suite."),
         h("p", { style: "margin:0" }, "En cas de détresse ou d'idées noires : appelle le ", h("strong", null, "3114"), " (gratuit, jour et nuit).")),
     };
@@ -278,7 +279,7 @@ export const screen: Screen = {
         selfTestPanel(),
         panel(
           "🛠️ Les outils de ta salle",
-          h("p", { class: "small" }, "Unibet, comme tous les sites agréés en France, te propose des outils plus forts que cette app, car ils bloquent vraiment ton compte. Cherche la rubrique « Jeu responsable » de ton compte."),
+          h("p", { class: "small" }, "Unibet, comme tous les sites agréés en France, te propose des outils plus forts que cette app, car ils bloquent vraiment ton compte. Cherche la rubrique « Jeu responsable » de ton compte."),
           h("ul", { class: "rg-tools" },
             toolItem("💳", "Limites de dépôt", "Obligatoires en France : tu les choisis à l'ouverture du compte. Tu peux les baisser quand tu veux (effet immédiat) ; une hausse, elle, ne s'applique pas tout de suite."),
             toolItem("⏱️", "Limites de mise et de temps", "Selon les salles, tu peux aussi plafonner tes mises ou être prévenu après un certain temps de jeu."),

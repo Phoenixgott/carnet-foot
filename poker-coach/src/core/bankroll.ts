@@ -362,7 +362,7 @@ export const CASH_LEVELS: readonly StakeLevel[] = [
 ];
 
 const TOURNAMENT_STEPS = [0.5, 1, 2, 5, 10, 20, 50, 100, 200];
-const euroLabel = (x: number) => `${String(x).replace(".", ",")}${Number.isInteger(x) ? "" : "0"} €`;
+const euroLabel = (x: number) => `${String(x).replace(".", ",")}${Number.isInteger(x) ? "" : "0"}\u00a0€`;
 export const TOURNAMENT_LEVELS: readonly StakeLevel[] = TOURNAMENT_STEPS.map((b) => ({ label: euroLabel(b), buyIn: b }));
 
 export function levelsFor(format: GameFormat): readonly StakeLevel[] {

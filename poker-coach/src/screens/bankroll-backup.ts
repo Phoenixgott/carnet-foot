@@ -14,6 +14,12 @@ function backupText(): string {
 
 function markSaved(): void {
   save(KEYS.lastBackup, todayISO());
+  document.querySelectorAll(".br-last-backup").forEach((el) => { el.textContent = lastBackupText(); });
+}
+
+function lastBackupText(): string {
+  const last = load<string | null>(KEYS.lastBackup, null);
+  return last ? `Dernière sauvegarde : ${formatDateFR(last)}.` : "Tu n'as encore jamais fait de sauvegarde.";
 }
 
 /** Copie dans le presse-papiers, avec repli pour les WebView sans API Clipboard. */
@@ -36,12 +42,11 @@ async function copyText(text: string, area: HTMLTextAreaElement): Promise<boolea
   }
 }
 
-/** Panneau « Sauvegarder mes données ». `onRestored` : redessiner l'écran après un import. */
+/** Panneau « Sauvegarder mes données ». `onRestored` : redessiner l'écran après un import. */
 export function backupPanel(onRestored: () => void): HTMLElement {
-  const last = load<string | null>(KEYS.lastBackup, null);
   const out = h("textarea", { class: "br-backup-text", readonly: true, rows: 6, "aria-label": "Texte de la sauvegarde" }) as HTMLTextAreaElement;
-  const outBox = h("div", { class: "stack", hidden: true },
-    h("p", { class: "small muted" }, "Voici ta sauvegarde en texte. Si la copie automatique n'a pas marché, appuie longuement dans le cadre, « Tout sélectionner » puis « Copier », et colle-la dans tes notes ou un e-mail à toi-même."),
+  const outBox = h("div", { class: "stack hidden" },
+    h("p", { class: "small muted" }, "Voici ta sauvegarde en texte. Si la copie automatique n'a pas marché, appuie longuement dans le cadre, « Tout sélectionner » puis « Copier », et colle-la dans tes notes ou un e-mail à toi-même."),
     out);
 
   const download = () => {
@@ -57,13 +62,13 @@ export function backupPanel(onRestored: () => void): HTMLElement {
       markSaved();
       toast("Fichier de sauvegarde créé (regarde dans tes téléchargements).", 3500);
     } catch {
-      toast("Le téléchargement n'a pas marché : utilise « Copier le texte ».", 3500);
+      toast("Le téléchargement n'a pas marché : utilise « Copier le texte ».", 3500);
     }
   };
 
   const copy = async () => {
     const text = backupText();
-    outBox.hidden = false;
+    outBox.classList.remove("hidden");
     out.value = text;
     const ok = await copyText(text, out);
     markSaved();
@@ -114,7 +119,7 @@ export function backupPanel(onRestored: () => void): HTMLElement {
   return panel(
     "💾 Sauvegarder mes données",
     h("p", { class: "small" }, "Tout reste sur ton téléphone. Mais si tu désinstalles l'app ou changes de téléphone, tout peut être effacé. Fais une sauvegarde de temps en temps (sessions, limites et progrès de toute l'app)."),
-    h("p", { class: "small muted" }, last ? `Dernière sauvegarde : ${formatDateFR(last)}.` : "Tu n'as encore jamais fait de sauvegarde."),
+    h("p", { class: "small muted br-last-backup" }, lastBackupText()),
     h("div", { class: "stack" },
       button("📥 Télécharger un fichier", download, "secondary", { class: "btn btn-secondary btn-block" }),
       button("📋 Copier le texte", () => void copy(), "secondary", { class: "btn btn-secondary btn-block" }),

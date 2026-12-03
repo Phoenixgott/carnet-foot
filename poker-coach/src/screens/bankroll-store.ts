@@ -1,6 +1,6 @@
 /**
  * Bankroll et jeu responsable — accès au stockage et petits composants partagés
- * par les écrans « Bankroll » et « Jeu responsable ». Propriétaire : agent E.
+ * par les écrans « Bankroll » et « Jeu responsable ». Propriétaire : agent E.
  */
 import { h, type Child } from "../ui/dom";
 import { euros } from "../ui/components";
@@ -59,7 +59,7 @@ export function savePause(p: PauseState | null): void {
 
 /* ---------- Formatage ---------- */
 
-/** +12,50 € / −3,00 € (signe toujours affiché, vrai signe moins). */
+/** +12,50 € / −3,00 € (signe toujours affiché, vrai signe moins). */
 export function signedEuros(x: number): string {
   if (Math.abs(x) < 0.005) return euros(0);
   return (x > 0 ? "+" : "−") + euros(Math.abs(x));
@@ -69,7 +69,7 @@ export function toneOf(x: number): "good" | "bad" | "neutral" {
   return x > 0.004 ? "good" : x < -0.004 ? "bad" : "neutral";
 }
 
-/** « mardi 8 décembre à 14 h 05 » */
+/** « mardi 8 décembre à 14 h 05 » */
 export function formatDateTime(ms: number): string {
   const d = new Date(ms);
   const day = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
@@ -78,7 +78,7 @@ export function formatDateTime(ms: number): string {
 
 /* ---------- Bandeau de pause ---------- */
 
-/** Bandeau « tu es en pause » (null si pas de pause en cours). */
+/** Bandeau « tu es en pause » (null si pas de pause en cours). */
 export function pauseBanner(now: number, withLink: boolean): HTMLElement | null {
   const pause = loadPause();
   if (!isPaused(pause, now)) return null;
@@ -104,8 +104,10 @@ export interface ConfirmOptions {
   message: Child;
   ok: string;
   cancel: string;
-  /** Style du bouton « ok » : danger pour une suppression. */
+  /** Style du bouton « ok » : danger pour une suppression. */
   tone?: "primary" | "danger" | "secondary";
+  /** Style du bouton « annuler » (primary quand c'est le choix qu'on veut encourager). */
+  cancelTone?: "primary" | "secondary" | "ghost";
 }
 
 const openDialogs = new Set<(answer: boolean) => void>();
@@ -124,7 +126,7 @@ export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
       if (e.key === "Escape") close(false);
     };
     const okBtn = h("button", { type: "button", class: `btn btn-${opts.tone ?? "primary"} btn-block`, onclick: () => close(true) }, opts.ok);
-    const cancelBtn = h("button", { type: "button", class: "btn btn-secondary btn-block", onclick: () => close(false) }, opts.cancel);
+    const cancelBtn = h("button", { type: "button", class: `btn btn-${opts.cancelTone ?? "secondary"} btn-block`, onclick: () => close(false) }, opts.cancel);
     const overlay = h(
       "div",
       { class: "br-modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "br-modal-title", onclick: (e: Event) => { if (e.target === overlay) close(false); } },
@@ -145,7 +147,7 @@ export function closeDialogs(): void {
   [...openDialogs].forEach((close) => close(false));
 }
 
-/** Bloc « titre + explication » réutilisé dans les deux écrans. */
+/** Bloc « titre + explication » réutilisé dans les deux écrans. */
 export function explain(text: Child): HTMLElement {
   return h("p", { class: "small muted br-explain" }, text);
 }
