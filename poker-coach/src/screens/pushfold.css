@@ -72,7 +72,10 @@
 .pf-heat-scale { display: flex; width: 100%; border-radius: 6px; overflow: hidden; }
 .pf-heat-stop { flex: 1; text-align: center; font-weight: 700; padding: 4px 0; color: #fff; font-size: 0.8rem; }
 .pf-heat-stop.ink-dark { color: #1a1403; }
-.pf-tap-hint { margin: 8px 0 0; }
+.pf-tapinfo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin-top: 10px; padding: 10px 12px; min-height: 48px; border-radius: var(--radius-sm); background: var(--panel-2); border: 1px solid var(--line); }
+.pf-tapinfo-main { font-size: 1.05rem; }
+.pf-tapinfo-now { font-weight: 700; }
+.pf-tapinfo-now.is-fold { color: var(--muted); }
 
 /* Ma main */
 .pf-checker { display: flex; flex-direction: column; gap: 10px; }

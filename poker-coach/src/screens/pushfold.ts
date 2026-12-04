@@ -274,6 +274,7 @@ function render(root: HTMLElement, chartIdParam: string | undefined): void {
     },
     onTap: (label) => {
       selected = label;
+      tapped = true;
       const r1 = label[0]!;
       const r2 = label[1]!;
       myHand = { r1, r2, suited: label.endsWith("s") };
@@ -335,7 +336,30 @@ function render(root: HTMLElement, chartIdParam: string | undefined): void {
       h("div", { class: "pf-tags" },
         h("span", { class: "badge" }, st.role === "push" ? `Ta place : ${pos.short}` : `Tapis de : ${pos.short}`),
         h("span", { class: "badge" }, st.ante ? "Avec ante" : "Sans ante"),
-        c.approximate ? h("span", { class: "badge badge-bad" }, "Calcul approché") : h("span", { class: "badge badge-good" }, "Calcul exact (tête-à-tête)")));
+        c.approximate ? h("span", { class: "badge badge-bad" }, "Calcul approché") : h("span", { class: "badge badge-good" }, "Calcul exact (tête-à-tête)")),
+      c.approximate && st.role === "push" && st.stack < 5
+        ? h("div", { class: "callout callout-warning small pf-warn" },
+          "Sous 5 BB, plusieurs joueurs paient souvent ton tapis en même temps : ce tableau approché y est beaucoup moins fiable. Garde surtout les mains du haut du tableau (paires, as, figures).")
+        : null);
+  };
+
+  /* --- Ligne d'info sous la grille (case touchée) --- */
+  const tapInfo = h("div", { class: "pf-tapinfo", "aria-live": "polite" });
+  let tapped = false;
+  const drawTapInfo = (label: string) => {
+    const c = chart();
+    if (!tapped || !c) {
+      mount(tapInfo, h("span", { class: "small muted" }, "👆 Touche une case pour voir jusqu'à quel tapis jouer cette main."));
+      return;
+    }
+    const t = c.threshold[label] ?? 0;
+    const verb = st.role === "push" ? "tapis" : "payer";
+    const limit = t <= 0 ? "jamais" : t >= c.maxStack ? `jusqu'à ${c.maxStack} BB et plus` : `jusqu'à ${bb(t)} BB`;
+    const play = isPlayedAt(c, label, st.stack);
+    mount(tapInfo,
+      h("strong", { class: "pf-tapinfo-main" }, `${label} : ${verb} ${limit}`),
+      h("span", { class: ["pf-tapinfo-now", play ? "is-play" : "is-fold"], style: play ? { color: actionColor() } : undefined },
+        `À ${bb(st.stack)} BB : ${play ? (st.role === "push" ? "tapis ✓" : "payer ✓") : "passer ✗"}`));
   };
 
   /* --- Vérificateur « Ma main » --- */
@@ -355,10 +379,11 @@ function render(root: HTMLElement, chartIdParam: string | undefined): void {
     const label = classOf(myHand.r1, myHand.r2, myHand.suited);
     selected = label;
     grid.select(label);
+    drawTapInfo(label);
     const isPair = myHand.r1 === myHand.r2;
     const pickers = h("div", { class: "pf-pickers" },
-      rankSelect(myHand.r1, (v) => { myHand.r1 = v; drawChecker(); }, "Première carte"),
-      rankSelect(myHand.r2, (v) => { myHand.r2 = v; drawChecker(); }, "Deuxième carte"));
+      rankSelect(myHand.r1, (v) => { myHand.r1 = v; tapped = true; drawChecker(); }, "Première carte"),
+      rankSelect(myHand.r2, (v) => { myHand.r2 = v; tapped = true; drawChecker(); }, "Deuxième carte"));
     const suitBox = isPair
       ? h("p", { class: "small muted pf-pair-note" }, "Une paire : deux couleurs différentes forcément.")
       : segmented<string>(
@@ -369,6 +394,7 @@ function render(root: HTMLElement, chartIdParam: string | undefined): void {
         myHand.suited ? "s" : "o",
         (v) => {
           myHand.suited = v === "s";
+          tapped = true;
           drawChecker();
         },
       );
@@ -439,9 +465,9 @@ function render(root: HTMLElement, chartIdParam: string | undefined): void {
       modeBox,
       grid.el,
       h("div", { class: "pf-axis small muted" },
-        h("span", null, "↗ même couleur (s)"), h("span", null, "↘ paires"), h("span", null, "↙ couleurs différentes (o)")),
+        h("span", null, "↗ assorties (s)"), h("span", null, "↘ paires"), h("span", null, "↙ dépareillées (o)")),
       legend,
-      h("p", { class: "small muted pf-tap-hint" }, "👆 Touche une case pour voir jusqu'à quel tapis jouer cette main.")),
+      tapInfo),
     h("section", { class: "panel" },
       h("h2", { class: "panel-title" }, "Ma main"),
       h("p", { class: "small muted" }, "Choisis tes deux cartes : tu vois tout de suite quoi faire avec le tapis choisi plus haut."),

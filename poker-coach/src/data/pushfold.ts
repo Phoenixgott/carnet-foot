@@ -58,7 +58,7 @@ function describe(role: PushFoldRole, pos: PushFoldPosInfo, ante: boolean): stri
     if (pos.key === "sb") {
       return `Tout le monde s'est couché, tu es petite blinde : c'est un tête-à-tête contre la grosse blinde. Fais tapis avec les mains colorées, passe les autres. Calcul exact de l'équilibre (Nash) en tête-à-tête. ${anteText} ${ICM_NOTE}`;
     }
-    return `Tout le monde s'est couché jusqu'à toi, tu es ${pos.where}. Fais tapis avec les mains colorées, passe les autres. ${anteText} ${approx} ${ICM_NOTE}`;
+    return `Tout le monde s'est couché jusqu'à toi, tu es ${pos.where}. Fais tapis avec les mains colorées, passe les autres. ${anteText} ${approx} Sous 5 BB, plusieurs joueurs paient souvent ensemble : le calcul y est beaucoup moins fiable. ${ICM_NOTE}`;
   }
   if (pos.key === "sb") {
     return `Tu es grosse blinde, tout le monde s'est couché et la petite blinde fait tapis. Paie avec les mains colorées, passe les autres. Calcul exact de l'équilibre (Nash) en tête-à-tête. ${anteText} ${ICM_NOTE}`;

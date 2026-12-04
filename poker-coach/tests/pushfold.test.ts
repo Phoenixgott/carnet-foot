@@ -129,10 +129,11 @@ test("les ranges se resserrent quand le tapis grandit", () => {
   }
 });
 
-test("payer demande une main plus forte que faire tapis (tête-à-tête, et à 10 BB et plus ailleurs)", () => {
+test("payer demande une main plus forte que faire tapis (tête-à-tête dès 5-6 BB, ailleurs dès 10 BB)", () => {
+  // À tout petit tapis, la grosse blinde a une telle cote qu'elle paie presque tout : c'est normal.
   for (const ante of [false, true]) {
     for (const pos of POS_ORDER) {
-      const from = pos === "sb" ? 2 : 10;
+      const from = pos === "sb" ? (ante ? 6 : 5) : 10;
       for (const s of STACKS.filter((x) => x >= from)) {
         const p = playedShare(chart("push", pos, ante), s);
         const c = playedShare(chart("call", pos, ante), s);
@@ -143,7 +144,7 @@ test("payer demande une main plus forte que faire tapis (tête-à-tête, et à 1
 });
 
 test("plus tu es proche du bouton, plus tu fais tapis large ; l'ante élargit les ranges", () => {
-  for (const s of [3, 5, 8, 10, 12, 15, 20]) {
+  for (const s of STACKS.filter((x) => x >= 5)) {
     for (const ante of [false, true]) {
       for (let i = 1; i < POS_ORDER.length; i++) {
         const before = playedShare(chart("push", POS_ORDER[i - 1]!, ante), s);

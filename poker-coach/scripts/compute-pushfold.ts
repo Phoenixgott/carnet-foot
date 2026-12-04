@@ -1,8 +1,8 @@
 /**
  * Calcul des tableaux « tapis ou passe » — propriétaire : agent I.
  *
- *   npx tsx scripts/compute-pushfold.ts                 → tout recalculer (≈ 3 à 6 min sur 4 cœurs)
- *   npx tsx scripts/compute-pushfold.ts --boards 400000 → plus de tableaux tirés (plus précis, plus long)
+ *   npx tsx scripts/compute-pushfold.ts                 → tout recalculer (≈ 6 min sur 4 cœurs : 3,5 min d'équité + 2,5 min de Nash)
+ *   npx tsx scripts/compute-pushfold.ts --boards 640000 → plus de tableaux tirés (plus précis, plus long)
  *   npx tsx scripts/compute-pushfold.ts --reuse-equity  → garder la matrice d'équité déjà enregistrée
  *
  * Étape 1 — matrice d'équité préflop 169 × 169 (Monte-Carlo « tous contre tous ») :
@@ -10,7 +10,7 @@
  *   tableau, puis on compare TOUTES les paires de mains sans carte commune (≈ 500 000 duels par tableau).
  *   Chaque classe contre chaque classe reçoit ainsi un échantillon pondéré exactement comme il faut
  *   (uniforme sur les triplets main A, main B, tableau compatibles). Le travail est réparti sur
- *   plusieurs processus. Écart-type ≈ 0,5 / √(tableaux) par duel de classes (≈ 0,1 point avec 240 000).
+ *   plusieurs processus. Écart-type ≈ 0,5 / √(tableaux) par duel de classes (≈ 0,1 point avec 320 000).
  *
  * Étape 2 — équilibres de Nash (src/core/pushfold-nash.ts), en EV de jetons, sans ICM :
  *   - tête-à-tête SB (tapis ou passe) contre BB (suivre ou passer), tapis de 1 à 20 BB par pas de 0,1 ;
@@ -278,7 +278,7 @@ function runScenario(eq: Float64Array, sc: Scenario, ante: number): ScenarioResu
 
 async function main(): Promise<void> {
   const t0 = Date.now();
-  const boards = Number(arg("--boards") ?? 240_000);
+  const boards = Number(arg("--boards") ?? 320_000);
   const workers = Number(arg("--workers") ?? Math.max(1, Math.min(8, os.cpus().length)));
 
   let eq: Float64Array;
