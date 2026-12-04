@@ -543,10 +543,10 @@ export const screen: Screen = {
         title: "Une de tes limites est atteinte",
         message: h("div", null,
           hit.map((c) => h("p", null, h("strong", null, `${LIMIT_TITLE[c.key]} : `), LIMIT_TEXT[c.key](c).danger)),
-          h("p", { class: "muted" }, "Tu as fixé ces limites la tête froide. Les respecter, c'est rester le patron.")),
+          h("p", { class: "muted" }, "Tu as fixé ces limites à tête reposée. Les respecter, c'est rester le patron.")),
         ok: "Faire une pause",
         cancel: "Fermer",
-        tone: "secondary",
+        tone: "primary",
       });
       if (go) ctx.navigate("responsible");
     };
@@ -570,6 +570,7 @@ export const screen: Screen = {
             form = null;
             toast(exists ? "Session modifiée." : `Session enregistrée : ${signedEuros(sessionNet(s))}`);
             draw();
+            window.scrollTo({ top: 0, behavior: "smooth" });
             void afterSave(s, list);
           }, () => { form = null; draw(); })
         : paused
