@@ -1,0 +1,188 @@
+/* Écran « Calculs » (agent G) : .calc-… ; sélecteur de cartes (src/ui/card-picker.ts) : .cpk-… */
+
+/* ------------------------------------------------------------------ */
+/* Sélecteur de cartes (feuille du bas)                                */
+/* ------------------------------------------------------------------ */
+.cpk-backdrop {
+  position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, 0); transition: background 0.18s ease;
+}
+.cpk-backdrop.cpk-open { background: rgba(0, 0, 0, 0.6); }
+.cpk-sheet {
+  width: 100%; max-width: 560px; max-height: 94vh; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0;
+  padding: 12px 10px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
+  transform: translateY(100%); transition: transform 0.18s ease;
+}
+.cpk-open .cpk-sheet { transform: translateY(0); }
+.cpk-head { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+.cpk-title { flex: 1; margin: 0; font-size: 1.1rem; color: var(--gold); }
+.cpk-close { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.cpk-hint { margin: 4px 4px 8px; }
+.cpk-tray { display: flex; gap: 6px; justify-content: center; min-height: 64px; margin-bottom: 10px; flex-wrap: wrap; }
+.cpk-chosen { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 7px; }
+.cpk-grid { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; }
+.cpk-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  height: 54px; padding: 0; border-radius: 6px; border: 1px solid #c9c9c9; background: #fdfdfb; color: #151515;
+  font-weight: 800; line-height: 1; cursor: pointer; touch-action: manipulation; transition: transform 0.06s ease;
+}
+.cpk-card.suit-1 { color: #d42a2a; }
+.cpk-card.suit-2 { color: #1c62c7; }
+.cpk-card.suit-3 { color: #1c8a3c; }
+.cpk-card .cpk-rank { font-size: clamp(0.78rem, 3.6vw, 1rem); letter-spacing: -0.04em; }
+.cpk-card .cpk-suit { font-size: clamp(0.85rem, 3.9vw, 1.1rem); }
+.cpk-card:active { transform: scale(0.94); }
+.cpk-card.cpk-on { background: var(--gold); border-color: #fff; box-shadow: 0 0 0 2px var(--gold), 0 0 10px rgba(232, 193, 90, 0.7); }
+.cpk-card.cpk-used { background: #3a4741; border-color: #3a4741; color: #66756d; cursor: not-allowed; opacity: 0.55; }
+.cpk-card:focus-visible { outline: 2px solid var(--info); outline-offset: 1px; }
+.cpk-grid .cpk-card:nth-child(13n + 1) { margin-left: 0; }
+.cpk-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.cpk-foot > .btn { flex: 0 0 auto; }
+.cpk-foot-right { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.cpk-foot > .btn-primary:last-child { flex: 1; }
+.cpk-counter { font-size: 0.8rem; color: var(--muted); text-align: right; }
+.cpk-ok { min-width: 136px; }
+
+/* ------------------------------------------------------------------ */
+/* Écran                                                               */
+/* ------------------------------------------------------------------ */
+.calc-tabs { margin-bottom: 8px; }
+.calc-tabs .segmented { flex-wrap: nowrap; gap: 4px; }
+.calc-tabs .seg { padding: 8px 2px; font-size: clamp(0.8rem, 3.7vw, 0.95rem); white-space: nowrap; }
+.calc-intro { margin: 0 2px 12px; }
+.calc-notice {
+  margin: 18px 2px 0; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px dashed var(--line);
+  color: var(--muted); background: rgba(0, 0, 0, 0.15);
+}
+.calc-notice strong { color: var(--muted); }
+.calc-tool .field-input input { flex: 1 1 0; width: auto; }
+.calc-grow { flex: 1; min-width: 120px; margin: 0; }
+.calc-label { font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+.calc-labeled .calc-label { margin-top: 4px; }
+.calc-labeled + .calc-labeled { margin-top: 10px; }
+.calc-explain { font-size: 0.9rem; color: #c9d7cf; margin: 6px 0 0; }
+.calc-error { color: var(--bad); font-size: 0.9rem; margin: 0; min-height: 0; }
+.calc-error:empty { display: none; }
+.calc-check { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 8px; cursor: pointer; }
+.calc-check input { width: 22px; height: 22px; accent-color: var(--gold); flex: none; }
+
+/* Rangée de cartes à toucher */
+.calc-cards {
+  display: inline-flex; gap: 6px; flex-wrap: wrap; padding: 8px; margin: 0; min-height: 60px;
+  border-radius: var(--radius-sm); border: 1px solid var(--line); background: #0d1c15; cursor: pointer;
+}
+.calc-cards:active { filter: brightness(1.2); }
+.calc-cards:focus-visible { outline: 2px solid var(--gold); }
+.calc-cards .pcard.slot { border-color: #5c7a6b; }
+
+/* Petits boutons (puces) */
+.calc-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.calc-chip {
+  min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2);
+  font-weight: 600; font-size: 0.9rem; cursor: pointer; margin-top: 8px;
+}
+.calc-chips .calc-chip { margin-top: 0; }
+.calc-chip:active { filter: brightness(1.25); }
+.calc-chip-danger { color: #ffb4b4; border-color: #7a3030; margin-top: 0; }
+
+/* Grands chiffres expliqués */
+.calc-figs { margin-top: 12px; }
+.calc-figure { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px; }
+.calc-figure-top { display: flex; flex-direction: column; }
+.calc-figure-value { font-size: 1.45rem; font-weight: 800; line-height: 1.15; }
+.calc-figure-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.calc-figure .calc-explain { font-size: 0.85rem; }
+.calc-tone-gold .calc-figure-value { color: var(--gold); }
+.calc-tone-good .calc-figure-value { color: var(--good); }
+.calc-tone-bad .calc-figure-value { color: var(--bad); }
+
+/* ------------------------------------------------------------------ */
+/* Équité                                                              */
+/* ------------------------------------------------------------------ */
+.calc-opps { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.calc-opp { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.calc-opp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.calc-opp .seg { font-size: 0.9rem; padding: 6px 4px; }
+.calc-opp-body p { margin: 0; }
+.calc-opp-range { display: flex; gap: 12px; align-items: center; }
+.calc-mini-grid { flex: none; width: 104px; padding: 3px; border-radius: 6px; border: 1px solid var(--line); background: #0d1c15; cursor: pointer; }
+.calc-mini-grid .hand-grid { gap: 1px; }
+.calc-opp-range .btn { min-height: 46px; }
+.calc-board-info { margin: 8px 0 0; }
+.calc-progress { margin: 12px 0; }
+.calc-progress-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-weight: 600; }
+.calc-progress-top .btn { min-height: 46px; padding: 8px 16px; }
+.calc-result { margin-top: 12px; }
+.calc-eq-result.calc-partial { opacity: 0.75; }
+.calc-eq-cards { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.calc-eq-row { padding: 8px 0; border-top: 1px solid var(--line); }
+.calc-eq-row:first-of-type { border-top: 0; }
+.calc-eq-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.calc-eq-name { font-weight: 600; overflow-wrap: anywhere; }
+.calc-eq-val { font-size: 1.2rem; white-space: nowrap; }
+.calc-eq-hero .calc-eq-val { color: var(--gold); font-size: 1.45rem; }
+.calc-bar { height: 14px; border-radius: 999px; background: #0d1c15; border: 1px solid var(--line); overflow: hidden; margin-bottom: 4px; }
+.calc-bar-fill { height: 100%; background: #6d8a7c; transition: width 0.2s ease; }
+.calc-eq-hero .calc-bar-fill { background: linear-gradient(90deg, var(--gold-2), var(--gold)); }
+.calc-sentence { font-size: 1rem; }
+.calc-sentence strong { display: block; font-size: 1.08rem; margin-bottom: 2px; }
+
+/* Éditeur de range */
+.calc-rg-sheet { max-width: 620px; display: flex; flex-direction: column; overflow: hidden; height: 94vh; }
+.calc-rg-body { padding: 0 2px 8px; overflow-y: auto; flex: 1; overscroll-behavior: contain; }
+.calc-rg-sheet .cpk-foot { margin-top: 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.calc-rg-sheet .cpk-foot .btn-ghost { flex: 0 0 auto; }
+.calc-rg-summary { margin: 6px 2px 8px; }
+.calc-rg-quick { margin-top: 4px; }
+.calc-rg-fill { margin-top: 10px; }
+.calc-rg-text { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.95rem; }
+.calc-rg-actions { display: flex; flex-direction: column; gap: 4px; }
+.calc-rg-action { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.calc-rg-action input { width: 22px; height: 22px; accent-color: var(--gold); flex: none; }
+.calc-swatch { width: 18px; height: 18px; border-radius: 4px; flex: none; }
+.calc-slider { width: 100%; height: 36px; accent-color: var(--gold); }
+.calc-rg-topval { color: var(--gold); font-size: 1.2rem; }
+
+/* ------------------------------------------------------------------ */
+/* Cotes du pot                                                        */
+/* ------------------------------------------------------------------ */
+.calc-verdict { margin-top: 14px; border-radius: var(--radius-sm); padding: 12px; border: 2px solid; }
+.calc-verdict p { margin: 6px 0 0; }
+.calc-verdict-title { font-size: 1.5rem; font-weight: 800; }
+.calc-verdict-good { border-color: var(--good); background: rgba(62, 207, 122, 0.08); }
+.calc-verdict-good .calc-verdict-title { color: var(--good); }
+.calc-verdict-bad { border-color: var(--bad); background: rgba(239, 90, 90, 0.08); }
+.calc-verdict-bad .calc-verdict-title { color: var(--bad); }
+.calc-pot .segmented { margin-bottom: 10px; }
+.calc-pot .seg { font-size: 0.9rem; padding: 6px 4px; }
+
+/* ------------------------------------------------------------------ */
+/* Outs                                                                */
+/* ------------------------------------------------------------------ */
+.calc-current { font-size: 1.3rem; font-weight: 800; color: var(--gold); }
+.calc-group { padding: 10px 0; border-top: 1px solid var(--line); }
+.calc-group:first-of-type { border-top: 0; }
+.calc-group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.calc-group p { margin: 6px 0 0; }
+.calc-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.calc-table th, .calc-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+.calc-table thead th { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.calc-table td strong { color: var(--gold); font-size: 1.1rem; }
+
+/* ------------------------------------------------------------------ */
+/* Qui gagne ?                                                         */
+/* ------------------------------------------------------------------ */
+.calc-show-hands { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.calc-show-hand { display: flex; align-items: center; gap: 10px; }
+.calc-show-name { width: 72px; flex: none; font-weight: 600; }
+.calc-show-hand .calc-chip { margin-left: auto; }
+.calc-show-res { padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--panel-2); margin-top: 8px; }
+.calc-show-win { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
+.calc-show-res-head { display: flex; align-items: center; justify-content: space-between; }
+.calc-show-desc { font-weight: 700; margin: 4px 0 8px; }
+.calc-show-win .calc-show-desc { color: var(--good); }
+.calc-show-best { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.calc-show-best .pcard.calc-from-hand { box-shadow: 0 0 0 2px var(--gold), 0 2px 4px rgba(0, 0, 0, 0.4); }
+.calc-show-best .pcard.calc-unused { opacity: 0.45; }
+.calc-show-unused { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; margin-left: 4px; }

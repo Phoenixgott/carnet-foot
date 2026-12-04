@@ -111,7 +111,7 @@ export function pickCards(opts: PickCardsOptions): Promise<Card[] | null> {
       validate.disabled = !ok;
       validate.textContent = `Valider (${selected.length}/${max})`;
       clear.disabled = selected.length === 0;
-      counter.textContent = ok ? "" : countsText(allowed);
+      counter.textContent = ok || allowed.length === 1 ? "" : `${allowed.filter((n) => n > 0).join(", ").replace(/, (\d+)$/, " ou $1")} cartes`;
     }
 
     const sheet = h(
