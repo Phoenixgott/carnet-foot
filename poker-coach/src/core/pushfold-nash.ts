@@ -232,39 +232,58 @@ export function solvePushVsCallers(
   const maxIt = opts.maxIterations ?? 4000;
   const tol = opts.tolerance ?? 1e-5;
 
+  // Les suiveurs qui ont posé la même blinde (0 hors des blindes) jouent exactement le même jeu :
+  // ils partagent la même stratégie (même tableau en mémoire), calculée une seule fois.
+  const groupOf = callers.map((c) => callers.findIndex((d) => d.blind === c.blind));
   const avgPush = new Float64Array(N);
-  const avgCalls = Array.from({ length: k }, () => new Float64Array(N));
+  const avgCalls: Strategy[] = [];
+  for (let j = 0; j < k; j++) {
+    avgCalls.push(groupOf[j] === j ? new Float64Array(N) : avgCalls[groupOf[j]!]!);
+  }
+  const leaders = groupOf.filter((g, j) => g === j);
   if (opts.warmStart) {
     avgPush.set(opts.warmStart.push);
-    for (let j = 0; j < k; j++) avgCalls[j]!.set(opts.warmStart.calls[j]!);
+    for (const j of leaders) avgCalls[j]!.set(opts.warmStart.calls[j]!);
   } else {
     avgPush.fill(1);
-    for (let j = 0; j < k; j++) avgCalls[j]!.fill(0.5);
+    for (const j of leaders) avgCalls[j]!.fill(0.5);
   }
 
   const pushEV = new Float64Array(N);
-  const callEVs = Array.from({ length: k }, () => new Float64Array(N));
+  const callEVs: Float64Array[] = [];
+  const brCalls: Strategy[] = [];
+  for (let j = 0; j < k; j++) {
+    callEVs.push(groupOf[j] === j ? new Float64Array(N) : callEVs[groupOf[j]!]!);
+    brCalls.push(groupOf[j] === j ? new Float64Array(N) : brCalls[groupOf[j]!]!);
+  }
   const brPush = new Float64Array(N);
-  const brCalls = Array.from({ length: k }, () => new Float64Array(N));
+  const probG = new Float64Array(k);
+  const eqG = new Float64Array(k);
 
   /** EV du tapis pour chaque main, contre les ranges d'appel données. */
   const computePushEV = (calls: Strategy[], out: Float64Array): void => {
     for (let h = 0; h < N; h++) {
+      for (const j of leaders) {
+        const r = vsRange(eq, counts, h, calls[j]!);
+        probG[j] = r.prob;
+        eqG[j] = r.equity;
+      }
       let pAllFold = 1;
       let ev = 0;
       for (let j = 0; j < k; j++) {
-        const r = vsRange(eq, counts, h, calls[j]!);
-        if (r.prob > 0) ev += pAllFold * r.prob * (r.equity * potIfCall[j]! - S);
-        pAllFold *= 1 - r.prob;
+        const g = groupOf[j]!;
+        const p = probG[g]!;
+        if (p > 0) ev += pAllFold * p * (eqG[g]! * potIfCall[j]! - S);
+        pAllFold *= 1 - p;
       }
       out[h] = ev + pAllFold * stealGain;
     }
   };
-  /** EV de « suivre » pour le suiveur j, contre la range de tapis. */
-  const computeCallEV = (j: number, push: Strategy, out: Float64Array): void => {
+  /** EV de « suivre » pour chaque suiveur, contre la range de tapis. */
+  const computeCallEVs = (push: Strategy): void => {
     for (let h = 0; h < N; h++) {
       const r = vsRange(eq, counts, h, push);
-      out[h] = r.prob > 0 ? r.equity * potIfCall[j]! - S : -callers[j]!.blind;
+      for (const j of leaders) callEVs[j]![h] = r.prob > 0 ? r.equity * potIfCall[j]! - S : -callers[j]!.blind;
     }
   };
   /** Moyenne (pondérée par les combos) d'une EV sous une stratégie. */
@@ -282,14 +301,14 @@ export function solvePushVsCallers(
     // Meilleures réponses à la stratégie moyenne de l'autre camp.
     computePushEV(avgCalls, pushEV);
     for (let h = 0; h < N; h++) brPush[h] = pushEV[h]! > foldEV ? 1 : 0;
-    for (let j = 0; j < k; j++) {
-      computeCallEV(j, avgPush, callEVs[j]!);
+    computeCallEVs(avgPush);
+    for (const j of leaders) {
       const b = -callers[j]!.blind;
       for (let h = 0; h < N; h++) brCalls[j]![h] = callEVs[j]![h]! > b ? 1 : 0;
     }
     // Exploitabilité : gain d'un écart unilatéral vers la meilleure réponse.
     let gain = value(brPush, pushEV, foldEV) - value(avgPush, pushEV, foldEV);
-    for (let j = 0; j < k; j++) {
+    for (const j of leaders) {
       const b = -callers[j]!.blind;
       gain = Math.max(gain, value(brCalls[j]!, callEVs[j]!, b) - value(avgCalls[j]!, callEVs[j]!, b));
     }
@@ -298,7 +317,7 @@ export function solvePushVsCallers(
     // Mise à jour des moyennes (jeu fictif : moyenne de toutes les meilleures réponses).
     const step = 1 / (it + offset);
     for (let h = 0; h < N; h++) avgPush[h]! += step * (brPush[h]! - avgPush[h]!);
-    for (let j = 0; j < k; j++) {
+    for (const j of leaders) {
       const a = avgCalls[j]!;
       const br = brCalls[j]!;
       for (let h = 0; h < N; h++) a[h]! += step * (br[h]! - a[h]!);
@@ -306,7 +325,7 @@ export function solvePushVsCallers(
   }
   // EV finales contre les stratégies moyennes.
   computePushEV(avgCalls, pushEV);
-  for (let j = 0; j < k; j++) computeCallEV(j, avgPush, callEVs[j]!);
+  computeCallEVs(avgPush);
   return {
     stack,
     ante,
@@ -325,18 +344,45 @@ export function solvePushVsCallers(
 
 /**
  * À partir des stratégies calculées sur une suite croissante de tapis, seuil de chaque classe :
- * le plus grand tapis S tel que la main soit jouée (fréquence ≥ 0,5) à TOUS les tapis calculés ≤ S.
- * 0 = jamais (même au plus petit tapis). Les « trous » éventuels plus haut sont ignorés (prudence).
+ * « joue la main à tous les tapis ≤ seuil, passe au-delà ».
+ *
+ * À l'équilibre, la plupart des mains suivent déjà cette règle. Quelques-unes ont des « trous »
+ * (ex. 65s au bouton : tapis à 2 BB, passe de justesse vers 3-5 BB car les blindes paient presque tout,
+ * puis de nouveau tapis jusqu'à 8 BB). Avec `margins`, on choisit pour chaque main le seuil qui perd
+ * le moins d'EV au total par rapport à la stratégie exacte, sur tous les tapis calculés :
+ *   perte(seuil) = Σ_{tapis ≤ seuil} max(0, −marge) + Σ_{tapis > seuil} max(0, marge).
+ * Sans `margins`, seuil = dernier tapis d'une suite ininterrompue de tapis où la main est jouée.
+ * 0 = jamais (même au plus petit tapis).
+ *
+ * margins[i][h] = EV(jouer) − EV(passer), en BB, au tapis stacks[i].
  */
-export function thresholdsFrom(stacks: number[], strategies: Strategy[]): Float64Array {
+export function thresholdsFrom(stacks: number[], strategies: Strategy[], margins?: Float64Array[]): Float64Array {
   const out = new Float64Array(N);
+  const m = stacks.length;
   for (let h = 0; h < N; h++) {
-    let t = 0;
-    for (let i = 0; i < stacks.length; i++) {
-      if (strategies[i]![h]! >= 0.5) t = stacks[i]!;
-      else break;
+    if (!margins) {
+      let t = 0;
+      for (let i = 0; i < m; i++) {
+        if (strategies[i]![h]! >= 0.5) t = stacks[i]!;
+        else break;
+      }
+      out[h] = t;
+      continue;
     }
-    out[h] = t;
+    // Seuil = 0 : on passe partout → perte = somme des marges positives.
+    let loss = 0;
+    for (let i = 0; i < m; i++) loss += Math.max(0, margins[i]![h]!);
+    let best = loss;
+    let bestT = 0;
+    for (let i = 0; i < m; i++) {
+      const g = margins[i]![h]!;
+      loss += Math.max(0, -g) - Math.max(0, g); // le tapis i passe de « passer » à « jouer »
+      if (loss < best - 1e-12) {
+        best = loss;
+        bestT = stacks[i]!;
+      }
+    }
+    out[h] = bestT;
   }
   return out;
 }

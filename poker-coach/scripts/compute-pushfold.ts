@@ -230,6 +230,8 @@ function runScenario(eq: Float64Array, sc: Scenario, ante: number): ScenarioResu
   const callers = callersFor(sc.behind);
   const pushes: Strategy[] = [];
   const bbCalls: Strategy[] = [];
+  const pushMargins: Float64Array[] = [];
+  const callMargins: Float64Array[] = [];
   const pushPct = new Map<number, number>();
   const callPct = new Map<number, number>();
   let warm: { push: Strategy; calls: Strategy[] } | undefined;
@@ -241,24 +243,28 @@ function runScenario(eq: Float64Array, sc: Scenario, ante: number): ScenarioResu
     const bb = sol.calls[sol.calls.length - 1]!;
     pushes.push(Float64Array.from(sol.push));
     bbCalls.push(Float64Array.from(bb));
+    pushMargins.push(Float64Array.from(sol.pushEV, (v) => v + sc.heroBlind));
+    callMargins.push(Float64Array.from(sol.callEVs[sol.callEVs.length - 1]!, (v) => v + 1));
     pushPct.set(S, strategyPercent(sol.push));
     callPct.set(S, strategyPercent(bb));
   }
   // Mains jouées de façon non monotone (trou : jouée, puis passée, puis de nouveau jouée).
   const gaps: string[] = [];
-  for (const [name, list] of [["tapis", pushes], ["appel BB", bbCalls]] as const) {
+  for (const [name, list, margins] of [["tapis", pushes, pushMargins], ["appel BB", bbCalls, callMargins]] as const) {
     for (let h = 0; h < N; h++) {
       const played = list.map((s) => s[h]! >= 0.5);
       const first = played.indexOf(false);
       if (first >= 0 && played.slice(first).some(Boolean)) {
         const back = played.lastIndexOf(true);
-        gaps.push(`${name} ${ALL_CLASSES[h]} (passée dès ${stacks[first]} BB, rejouée jusqu'à ${stacks[back]} BB)`);
+        let worst = 0;
+        for (let i = first; i < back; i++) if (!played[i]) worst = Math.min(worst, margins[i]![h]!);
+        gaps.push(`${name} ${ALL_CLASSES[h]} (passée dès ${stacks[first]} BB, rejouée jusqu'à ${stacks[back]} BB, perte max ${(-worst).toFixed(3)} BB)`);
       }
     }
   }
   return {
-    push: thresholdsFrom(stacks, pushes),
-    call: thresholdsFrom(stacks, bbCalls),
+    push: thresholdsFrom(stacks, pushes, pushMargins),
+    call: thresholdsFrom(stacks, bbCalls, callMargins),
     pushPct,
     callPct,
     maxExploit,
@@ -313,7 +319,7 @@ async function main(): Promise<void> {
       const msg = `${sc.key.toUpperCase()} ${ante ? "avec ante" : "sans ante"} (${((Date.now() - ts) / 1000).toFixed(1)} s, exploitabilité max ${r.maxExploit.toExponential(1)} BB) : ${line}`;
       console.log(msg);
       summary.push(msg);
-      if (r.gaps.length) console.log(`   trous (ignorés : seuil = premier tapis où la main est passée) : ${r.gaps.slice(0, 12).join(" ; ")}${r.gaps.length > 12 ? ` … (+${r.gaps.length - 12})` : ""}`);
+      if (r.gaps.length) console.log(`   trous : ${r.gaps.slice(0, 12).join(" ; ")}${r.gaps.length > 12 ? ` … (+${r.gaps.length - 12})` : ""}`);
     }
   }
   const nashSeconds = Math.round((Date.now() - t1) / 1000);
