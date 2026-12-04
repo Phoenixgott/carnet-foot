@@ -336,7 +336,7 @@ export const LESSONS_TOURNOIS: Lesson[] = [
       },
       {
         type: "tip",
-        text: "Le gros tapis a un énorme avantage : il met la pression sans risquer son tournoi. Si c'est toi, **relance souvent** contre les tapis moyens. Si ce n'est pas toi, évite de l'affronter sans grosse main.",
+        text: "Le gros tapis a un énorme avantage : il peut mettre la pression en mettant moins son tournoi en danger. Si c'est toi, **relance souvent** contre les tapis moyens. Si ce n'est pas toi, évite de l'affronter sans grosse main.",
       },
       {
         type: "warning",

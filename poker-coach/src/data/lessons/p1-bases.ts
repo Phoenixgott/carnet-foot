@@ -377,7 +377,7 @@ export const LESSONS_P1_BASES: Lesson[] = [
           "Tu dois obligatoirement miser",
         ],
         answer: 1,
-        explanation: "En position, tu contrôles la taille du pot : checker derrière t'offre la river sans risque de check-raise.",
+        explanation: "En position, tu contrôles la taille du pot : checker derrière t'offre la river gratuitement, et personne ne peut te check-raiser.",
       },
     ],
   },
