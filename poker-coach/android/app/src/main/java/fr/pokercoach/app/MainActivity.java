@@ -168,16 +168,18 @@ public final class MainActivity extends Activity {
         webView.setWebViewClient(new ClientLocal());
         webView.setWebChromeClient(new ChromeLocal());
 
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
-                && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            Set<String> origines = Collections.singleton(ORIGINE);
-            WebViewCompat.addWebMessageListener(webView, PONT, origines,
-                    (vue, message, origine, cadrePrincipal, reponse) -> {
-                        if (cadrePrincipal && message.getType() == WebMessageCompat.TYPE_STRING) {
-                            demanderEnregistrement(message.getData());
-                        }
-                    });
-            WebViewCompat.addDocumentStartJavaScript(webView, SCRIPT_TELECHARGEMENT, origines);
+        // Téléchargement des sauvegardes : nécessite une WebView récente (sinon, bouton sans effet).
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                Set<String> origines = Collections.singleton(ORIGINE);
+                WebViewCompat.addWebMessageListener(webView, PONT, origines,
+                        (vue, message, origine, cadrePrincipal, reponse) -> {
+                            if (cadrePrincipal && message.getType() == WebMessageCompat.TYPE_STRING) {
+                                demanderEnregistrement(message.getData());
+                            }
+                        });
+                WebViewCompat.addDocumentStartJavaScript(webView, SCRIPT_TELECHARGEMENT, origines);
+            }
         }
     }
 

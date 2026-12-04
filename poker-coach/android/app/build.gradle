@@ -113,4 +113,6 @@ if (!cleFournie) {
 dependencies {
     // WebViewAssetLoader : sert dist/ depuis les assets sous https://appassets.androidplatform.net/
     implementation "androidx.webkit:webkit:1.18.0"
+    // Annotations seulement (@RequiresApi), rien à l'exécution.
+    compileOnly "androidx.annotation:annotation:1.8.1"
 }

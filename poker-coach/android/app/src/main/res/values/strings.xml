@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Poker Coach</string>
+    <string name="fichier_enregistre">Fichier enregistré.</string>
+    <string name="fichier_echec">Impossible d\'enregistrer le fichier. Utilise « Copier le texte ».</string>
+    <string name="aucun_selecteur">Aucune application ne permet de choisir un fichier sur ce téléphone.</string>
 </resources>
