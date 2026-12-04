@@ -77,10 +77,10 @@ export function makeNeedQuestion(rng: Rng): PotOddsQuestion {
     if (values.length >= 4) break;
     if (v > 0 && v < 100 && values.every((x) => Math.abs(x - v) >= 4)) values.push(v);
   }
-  const choices = shuffled(values, rng).map((v) => ({ id: `p${v}`, label: `${v} %` }));
+  const choices = shuffled(values, rng).map((v) => ({ id: `p${v}`, label: `${v} %` }));
   const explain = [
     needLines(pot, bet, need),
-    `La mise vaut ${name}. Repère : mise de la moitié du pot → 25 % ; deux tiers → 28,6 % ; taille du pot → 33,3 %.`,
+    `La mise vaut ${name}. Repère : mise de la moitié du pot → 25 % ; deux tiers → 28,6 % ; taille du pot → 33,3 %.`,
     "Piège fréquent : oublier d'ajouter ta propre mise au pot final.",
   ];
   return { kind: "need", pot, bet, need, choices, accepted: [`p${right}`], explain };
@@ -94,7 +94,7 @@ export function makeCallQuestion(rng: Rng): PotOddsQuestion {
     let have: number;
     let approx: number;
     if (rng() < 0.4) {
-      const equity = randInt(rng, 3, 13) * 0.05; // 15 % à 65 %
+      const equity = randInt(rng, 3, 13) * 0.05; // 15 % à 65 %
       info = { type: "equity", equity };
       have = equity;
       approx = equity;

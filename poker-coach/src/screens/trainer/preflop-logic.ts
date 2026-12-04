@@ -8,7 +8,7 @@ import { CHART_GROUPS } from "../../data/charts";
 import { type BaseQuestion, type Choice, type Mistakes, type Rng, frPct, pick, weightedPick } from "./logic-common";
 
 export const FOLD = "fold";
-/** Une action d'un mélange est acceptée si le tableau la joue au moins 25 % du temps. */
+/** Une action d'un mélange est acceptée si le tableau la joue au moins 25 % du temps. */
 export const MIX_THRESHOLD = 0.25;
 
 /** Libellés courts des groupes de tableaux (boutons de choix). */

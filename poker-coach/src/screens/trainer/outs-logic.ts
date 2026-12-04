@@ -78,8 +78,14 @@ export function outsQuestionFor(hole: Combo, board: Card[], rng: Rng): OutsQuest
   return { hole, board, street, counted, answer: n, choices, accepted: [`o${n}`], explain };
 }
 
-/** Situation aléatoire avec un vrai tirage (au moins 4 outs, main actuelle au plus une double paire). */
+/**
+ * Situation aléatoire avec un vrai tirage (au moins 4 outs, main actuelle au plus une double paire).
+ * On tire d'abord une taille de tirage (petit 4-7, moyen 8-10, gros 11+) pour ne pas avoir que des
+ * tirages ventraux (les plus fréquents au hasard).
+ */
 export function makeOutsQuestion(rng: Rng): OutsQuestion {
+  const r = rng();
+  const [min, max] = r < 0.3 ? [4, 7] : r < 0.7 ? [8, 10] : [11, 21];
   for (let tries = 0; ; tries++) {
     const cards = drawCards(rng, rng() < 0.6 ? 5 : 6);
     const hole = sortCombo([cards[0]!, cards[1]!]);
@@ -87,6 +93,6 @@ export function makeOutsQuestion(rng: Rng): OutsQuestion {
     const c = countOuts(hole, board);
     if (c.currentCategory > HAND_CATEGORY.TWO_PAIR) continue;
     const n = c.cards.length;
-    if ((n >= 4 && n <= 21) || (tries > 3000 && n >= 1)) return outsQuestionFor(hole, board, rng);
+    if ((n >= min && n <= max) || (tries > 20000 && n >= 4)) return outsQuestionFor(hole, board, rng);
   }
 }

@@ -93,11 +93,11 @@ export function shuffled<T>(arr: readonly T[], rng: Rng): T[] {
 /* Formats français (sans DOM)                                         */
 /* ------------------------------------------------------------------ */
 
-/** 0.256 → "25,6 %" ; digits = 0 → "26 %". */
+/** 0.256 → "25,6 %" ; digits = 0 → "26 %". */
 export function frPct(x: number, digits = 1): string {
   const f = 10 ** digits;
   const v = Math.round(x * 100 * f) / f;
-  return `${v.toFixed(digits).replace(".", ",")} %`;
+  return `${v.toFixed(digits).replace(".", ",")} %`;
 }
 
 /** 2.5 → "2,5" ; 3 → "3". */
