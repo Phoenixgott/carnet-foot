@@ -19,7 +19,7 @@ import {
   startHand,
 } from "../../core/game";
 import { decideBot } from "../../core/bots";
-import { type CoachReview, type HandReview, type Verdict, reviewHand, reviewHeroAction } from "../../core/coach";
+import { type CoachReview, type HandReview, type Verdict, atStreet, reviewHand, reviewHeroAction } from "../../core/coach";
 import { h, mount } from "../../ui/dom";
 import { toast } from "../../ui/components";
 import { remove, save } from "../../data/storage";
@@ -52,6 +52,9 @@ export function renderPlay(root: HTMLElement, opts: PlayOptions): () => void {
   let handReview: HandReview | null = null;
   let handDone = false;
   let logOpen = false;
+  let coachOpen = false;
+  /** Vrai juste après une nouvelle analyse (pour n'animer le bandeau qu'une fois). */
+  let coachFresh = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let disposed = false;
   let raiseTo = 0;
@@ -154,6 +157,8 @@ export function renderPlay(root: HTMLElement, opts: PlayOptions): () => void {
       return;
     }
     coachReview = review;
+    coachFresh = true;
+    coachOpen = false;
     afterApply();
     advance();
   }
@@ -163,11 +168,12 @@ export function renderPlay(root: HTMLElement, opts: PlayOptions): () => void {
   function draw(): void {
     if (disposed) return;
     const revealing = isHandOver(s) && boardShown < s.board.length;
-    const status = s.handNumber > 0 ? `Main n° ${s.handNumber} · ${STREET_NAMES_FR[s.street]}` : "Nouvelle partie";
+    const shownStreet = !revealing ? s.street : boardShown >= 5 ? "river" : boardShown === 4 ? "turn" : boardShown === 3 ? "flop" : "preflop";
+    const status = s.handNumber > 0 ? `Main ${s.handNumber} · ${STREET_NAMES_FR[shownStreet]}` : "Nouvelle partie";
     const top = h(
       "div",
       { class: "tbl-top" },
-      h("div", { class: "tbl-top-info" }, h("b", null, status), h("span", { class: "muted" }, ` · blindes ${s.config.smallBlind}/${s.config.bigBlind}`)),
+      h("div", { class: "tbl-top-info" }, h("b", null, status)),
       h(
         "button",
         {
@@ -183,7 +189,7 @@ export function renderPlay(root: HTMLElement, opts: PlayOptions): () => void {
         },
         settings.coach ? "🎓 Coach : oui" : "🎓 Coach : non",
       ),
-      h("button", { type: "button", class: "tbl-chip-btn", onclick: () => opts.onQuit() }, "⏸ Quitter"),
+      h("button", { type: "button", class: "tbl-chip-btn", onclick: () => opts.onQuit() }, "Quitter"),
     );
 
     const parts: HTMLElement[] = [top, drawTable(s, { boardShown, revealing })];
@@ -212,27 +218,37 @@ export function renderPlay(root: HTMLElement, opts: PlayOptions): () => void {
     parts.push(h("p", { class: "tbl-fictif small muted center" }, "🪙 Jetons fictifs, aucun argent réel : ici, on s'entraîne."));
     mount(root, h("div", { class: "tbl-play" }, parts));
     if (isHandOver(s) && !revealing) {
-      const end = root.querySelector(".tbl-end");
-      if (end && typeof (end as HTMLElement).scrollIntoView === "function") (end as HTMLElement).scrollIntoView({ block: "nearest", behavior: "smooth" });
+      // Fait apparaître le début du résultat sans cacher la table.
+      const end = root.querySelector<HTMLElement>(".tbl-end");
+      if (end) {
+        const target = end.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.6;
+        if (target > window.scrollY) window.scrollTo({ top: target, behavior: "smooth" });
+      }
     }
   }
 
   function coachBanner(r: CoachReview): HTMLElement {
     const ui = VERDICT_UI[r.verdict];
-    return h(
-      "div",
-      { class: ["tbl-coach", `tbl-v-${r.verdict}`], role: "status" },
-      h("div", { class: "tbl-coach-head" }, h("span", { class: "tbl-coach-icon" }, ui.icon), h("b", null, ui.label), h("span", { class: "tbl-coach-msg" }, r.message)),
-      r.detail
-        ? h(
-            "details",
-            { class: "tbl-coach-detail" },
-            h("summary", null, "Pourquoi ?"),
-            h("p", null, r.detail),
-            r.chartId ? h("a", { href: `#/charts/${r.chartId}` }, "Voir le tableau préflop") : null,
-          )
-        : null,
-    );
+    const head = [
+      h("span", { class: "tbl-coach-icon" }, ui.icon),
+      h("b", null, ui.label),
+      h("span", { class: "tbl-coach-street" }, ` · ton action ${atStreet(r.street)}`),
+      h("span", { class: "tbl-coach-msg" }, stripLabel(r.message, ui.label)),
+    ];
+    const fresh = coachFresh;
+    coachFresh = false;
+    if (!r.detail && !r.chartId) return h("div", { class: ["tbl-coach", `tbl-v-${r.verdict}`, fresh && "tbl-fresh"], role: "status" }, h("div", { class: "tbl-coach-head" }, head));
+    const det = h(
+      "details",
+      { class: ["tbl-coach", `tbl-v-${r.verdict}`, fresh && "tbl-fresh"], role: "status", open: coachOpen },
+      h("summary", { class: "tbl-coach-head" }, head, h("span", { class: "tbl-coach-why" }, "Pourquoi ?")),
+      r.detail ? h("p", null, r.detail) : null,
+      r.chartId ? h("a", { href: `#/charts/${r.chartId}` }, "Voir le tableau préflop") : null,
+    ) as HTMLDetailsElement;
+    det.addEventListener("toggle", () => {
+      coachOpen = det.open;
+    });
+    return det;
   }
 
   function actionPanel(la: LegalActions): HTMLElement {
@@ -407,6 +423,15 @@ export function renderPlay(root: HTMLElement, opts: PlayOptions): () => void {
 }
 
 /* ---------------- Outils ---------------- */
+
+/** « Discutable : le tableau… » → « Le tableau… » quand le libellé est déjà affiché. */
+function stripLabel(message: string, label: string): string {
+  const m = /^([^:]{2,20}) : (.+)$/s.exec(message);
+  if (!m) return message;
+  const head = m[1]!.toLowerCase();
+  if (head !== label.toLowerCase() && head !== "discutable" && head !== "bien joué") return message;
+  return m[2]!.charAt(0).toUpperCase() + m[2]!.slice(1);
+}
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));

@@ -20,12 +20,12 @@ interface Slot {
   side: "bottom" | "left" | "top" | "right";
 }
 
-const BOTTOM: Slot = { x: 50, y: 85, bx: 50, by: 65, side: "bottom" };
-const LB: Slot = { x: 13, y: 66, bx: 25, by: 52, side: "left" };
-const LT: Slot = { x: 13, y: 29, bx: 25, by: 43, side: "left" };
-const TOP: Slot = { x: 50, y: 11, bx: 50, by: 29, side: "top" };
-const RT: Slot = { x: 87, y: 29, bx: 75, by: 43, side: "right" };
-const RB: Slot = { x: 87, y: 66, bx: 75, by: 52, side: "right" };
+const BOTTOM: Slot = { x: 50, y: 86, bx: 50, by: 67, side: "bottom" };
+const LB: Slot = { x: 14, y: 64, bx: 14, by: 82, side: "left" };
+const LT: Slot = { x: 14, y: 24, bx: 14, by: 43, side: "left" };
+const TOP: Slot = { x: 50, y: 10, bx: 50, by: 24, side: "top" };
+const RT: Slot = { x: 86, y: 24, bx: 86, by: 43, side: "right" };
+const RB: Slot = { x: 86, y: 64, bx: 86, by: 82, side: "right" };
 
 /** Disposition selon le nombre de joueurs, en partant du héros (en bas) et dans le sens des aiguilles d'une montre. */
 const LAYOUTS: Record<number, Slot[]> = {
@@ -133,7 +133,7 @@ export function drawTable(s: GameState, o: TableViewOptions): HTMLElement {
 
     // Mise / dernière action / résultat
     const spot = spotContent(s, seat, o, active, shown?.label ?? null);
-    if (spot) spots.push(h("div", { class: ["tbl-spot", spot.tone && `tbl-spot-${spot.tone}`], style: { left: `${slot.bx}%`, top: `${slot.by}%` } }, spot.content));
+    if (spot) spots.push(h("div", { class: ["tbl-spot", `tbl-spot-${slot.side}`, spot.tone && `tbl-spot-${spot.tone}`], style: { left: `${slot.bx}%`, top: `${slot.by}%` } }, spot.content));
   }
 
   // Centre : tableau et pot
@@ -147,10 +147,8 @@ export function drawTable(s: GameState, o: TableViewOptions): HTMLElement {
       board.push(el);
     }
   }
-  let pot: number;
-  if (s.phase === "finie" && s.result) pot = s.result.pots.reduce((a, p) => a + p.amount, 0);
-  else pot = potTotal(s) - s.seats.reduce((a, p) => a + p.streetBet, 0);
-  const totalLine = s.phase === "enCours" && potTotal(s) !== pot ? ` · total ${bbText(potTotal(s), bb)}` : "";
+  // Pot total (mises de la rue comprises), comme dans « Pour suivre : … (pot …) ».
+  const pot = s.phase === "finie" && s.result ? s.result.pots.reduce((a, p) => a + p.amount, 0) : potTotal(s);
 
   return h(
     "div",
@@ -160,7 +158,7 @@ export function drawTable(s: GameState, o: TableViewOptions): HTMLElement {
       "div",
       { class: "tbl-center" },
       h("div", { class: "tbl-board" }, board),
-      h("div", { class: "tbl-pot" }, h("span", null, `Pot ${bbText(pot, bb)}`), totalLine ? h("span", { class: "tbl-pot-total" }, totalLine) : null),
+      h("div", { class: "tbl-pot" }, pot > 0 ? `Pot ${bbText(pot, bb)}` : "Pot vide"),
     ),
     spots,
     seats,
@@ -183,7 +181,7 @@ function spotContent(
     if (!res) return null;
     const won = res.won[seat] ?? 0;
     const parts: (HTMLElement | string)[] = [];
-    if (handLabel) parts.push(h("span", { class: "tbl-spot-label" }, handLabel));
+    if (handLabel) parts.push(h("span", { class: "tbl-spot-label", title: handLabel }, handLabel));
     if (won > 0) parts.push(h("b", null, `+${bbText(won, bb)}`));
     if (parts.length === 0) {
       if (p.folded) return { content: ["Couché"], tone: "fold" };

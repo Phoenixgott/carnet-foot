@@ -277,7 +277,7 @@ function nouvelleMain() {
 /** Fait jouer les bots (avec un délai) jusqu'au tour du héros ou la fin de la main. */
 function avancer() {
   render(s);
-  save("table.partie", serializeGame(s));
+  save("table.game", serializeGame(s));
   if (isHandOver(s)) {
     afficherResultat(s.result!, reviewHand(s));   // bouton « Main suivante » → nouvelleMain()
     return;
@@ -319,8 +319,8 @@ Remarques pour l'écran :
 ## 9. Sauvegarde
 
 ```ts
-save("table.partie", serializeGame(s));                // à chaque action
-const texte = load<string | null>("table.partie", null);
+save("table.game", serializeGame(s));                // à chaque action
+const texte = load<string | null>("table.game", null);
 if (texte) { try { s = deserializeGame(texte); avancer(); } catch { /* sauvegarde corrompue : nouvelle partie */ } }
 ```
 
