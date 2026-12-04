@@ -25,7 +25,7 @@
  *   - Si la grosse blinde est à tapis pour moins d'une BB, le montant à suivre est la plus grosse
  *     mise réellement posée (la relance minimale reste « mise actuelle + 1 BB »).
  */
-import { type Card, cardLabel, fullDeck, shuffle } from "./cards";
+import { type Card, areDistinct, cardLabel, fullDeck, shuffle } from "./cards";
 import { bestFive, describeScore, evaluate } from "./evaluator";
 import type { Position } from "./types";
 
@@ -390,7 +390,7 @@ function addRecord(s: GameState, r: Omit<ActionRecord, "text" | "seq" | "potAfte
 }
 
 /** Met `amount` jetons du joueur dans le pot (mise de rue sauf pour l'ante). */
-function putChips(s: GameState, p: SeatState, amount: number, intoStreet: boolean): void {
+function putChips(p: SeatState, amount: number, intoStreet: boolean): void {
   p.stack -= amount;
   p.committed += amount;
   if (intoStreet) p.streetBet += amount;
@@ -498,11 +498,19 @@ export function isGameOver(s: GameState): boolean {
   return playableSeats(s).length < 2;
 }
 
+/** Cartes imposées (tests, exercices, « rejouer une main »). Les autres cartes sont mélangées normalement. */
+export interface StartOptions {
+  /** Cartes privatives imposées par siège : { 0: parseCards("AsAh") }. */
+  holes?: Record<number, Card[]>;
+  /** Tableau imposé (3 à 5 cartes : flop, puis turn, puis river). */
+  board?: Card[];
+}
+
 /**
  * Commence une nouvelle main : recharges éventuelles, bouton, antes, blindes, distribution.
  * `rng` (ex. makeRng(42)) sert au mélange ; sans rng, le générateur interne de l'état est utilisé.
  */
-export function startHand(state: GameState, rng?: () => number): GameState {
+export function startHand(state: GameState, rng?: () => number, opts: StartOptions = {}): GameState {
   if (state.phase === "enCours") throw new Error("Une main est déjà en cours.");
   const s = cloneState(state);
   const cfg = s.config;
@@ -548,28 +556,43 @@ export function startHand(state: GameState, rng?: () => number): GameState {
   s.result = null;
   s.runout = false;
   s.handStart = null;
-  s.deck = shuffle(fullDeck(), rng ?? internalRng(s));
+  const presetHoles = opts.holes ?? {};
+  const presetBoard = opts.board ?? [];
+  const fixed: Card[] = [...presetBoard];
+  for (const [k, cards] of Object.entries(presetHoles)) {
+    if (!s.seats[Number(k)]?.inHand) throw new Error(`Cartes imposées pour un siège qui ne joue pas (${k}).`);
+    if (!Array.isArray(cards) || cards.length !== 2) throw new Error("Il faut exactement deux cartes privatives par joueur.");
+    fixed.push(...cards);
+  }
+  if (presetBoard.length > 5 || !areDistinct(fixed)) throw new Error("Cartes imposées invalides ou en double.");
+  const fixedSet = new Set(fixed);
+  s.deck = shuffle(
+    fullDeck().filter((c) => !fixedSet.has(c)),
+    rng ?? internalRng(s),
+  );
 
   // Distribution : une carte à la fois en commençant par la petite blinde.
   for (let round = 0; round < 2; round++) {
     let seat = s.sbSeat;
     for (let k = 0; k < active.length; k++) {
-      s.seats[seat]!.hole.push(s.deck.shift()!);
+      const preset = presetHoles[seat];
+      s.seats[seat]!.hole.push(preset ? preset[round]! : s.deck.shift()!);
       seat = nextSeat(s, seat, (p) => p.inHand);
     }
   }
+  s.deck = [...presetBoard, ...s.deck];
 
   if (cfg.ante > 0) {
     for (const p of active) {
       const a = Math.min(cfg.ante, p.stack);
-      putChips(s, p, a, false);
+      putChips(p, a, false);
       addRecord(s, { street: "preflop", seat: p.seat, kind: "ante", amount: a, toAmount: 0, allIn: p.allIn, incomplete: false });
     }
   }
   const post = (seat: number, kind: "sb" | "bb", blind: number) => {
     const p = s.seats[seat]!;
     const a = Math.min(blind, p.stack);
-    putChips(s, p, a, true);
+    putChips(p, a, true);
     addRecord(s, { street: "preflop", seat, kind, amount: a, toAmount: p.streetBet, allIn: p.allIn, incomplete: false });
   };
   post(s.sbSeat, "sb", cfg.smallBlind);
@@ -713,7 +736,7 @@ export function applyAction(state: GameState, action: Action): GameState {
       else incomplete = true;
       s.betToMatch = to;
     }
-    putChips(s, p, add, true);
+    putChips(p, add, true);
     p.acted = true;
     p.actedAtBet = s.betToMatch;
     addRecord(s, { street, seat: p.seat, kind, action: saved, amount: add, toAmount: p.streetBet, allIn: p.allIn, incomplete });
@@ -939,6 +962,19 @@ export function positionOf(s: GameState, seat: number): Position | null {
   if (k === 2) return "BB";
   const early: Position[] = ["UTG", "HJ", "CO"];
   return early[early.length - (n - 3) + (k - 3)] ?? null;
+}
+
+/**
+ * Cartes de `seat` que l'écran peut montrer à `viewer` (défaut : le héros) :
+ * ses propres cartes, ou celles montrées à l'abattage une fois la main finie. null = afficher des dos
+ * (si le joueur est encore dans le coup) ou rien.
+ */
+export function visibleCards(s: GameState, seat: number, viewer: number = heroSeat(s)): Card[] | null {
+  const p = s.seats[seat];
+  if (!p || !p.inHand) return null;
+  if (seat === viewer) return p.hole.slice();
+  if (s.phase === "finie" && s.result?.shown.some((h) => h.seat === seat)) return p.hole.slice();
+  return null;
 }
 
 /** Historique de la main rangé par rue. */

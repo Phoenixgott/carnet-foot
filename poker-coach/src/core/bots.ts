@@ -379,8 +379,8 @@ interface PostflopParams {
 const PRE: Record<BotStyle, PreflopParams> = {
   prudent: { open: 0.1, limp: 0.03, iso: 0.05, overlimp: 0.08, threebet: 0.015, callRaise: 0.07, fourbet: 0.01, call3bet: 0.03, fivebet: 0.008, call4bet: 0.01, callShove: 0.03 },
   requin: { open: 0.22, limp: 0, iso: 0.13, overlimp: 0.04, threebet: 0.05, callRaise: 0.12, fourbet: 0.025, call3bet: 0.07, fivebet: 0.02, call4bet: 0.025, callShove: 0.07 },
-  fou: { open: 0.45, limp: 0, iso: 0.35, overlimp: 0.1, threebet: 0.14, callRaise: 0.24, fourbet: 0.09, call3bet: 0.16, fivebet: 0.06, call4bet: 0.08, callShove: 0.16 },
-  station: { open: 0.035, limp: 0.45, iso: 0.025, overlimp: 0.5, threebet: 0.015, callRaise: 0.4, fourbet: 0.01, call3bet: 0.25, fivebet: 0.01, call4bet: 0.12, callShove: 0.2 },
+  fou: { open: 0.55, limp: 0, iso: 0.4, overlimp: 0.12, threebet: 0.14, callRaise: 0.3, fourbet: 0.09, call3bet: 0.16, fivebet: 0.06, call4bet: 0.08, callShove: 0.16 },
+  station: { open: 0.035, limp: 0.5, iso: 0.025, overlimp: 0.55, threebet: 0.015, callRaise: 0.45, fourbet: 0.01, call3bet: 0.25, fivebet: 0.01, call4bet: 0.12, callShove: 0.2 },
   debutant: { open: 0.1, limp: 0.55, iso: 0.06, overlimp: 0.6, threebet: 0.03, callRaise: 0.45, fourbet: 0.02, call3bet: 0.3, fivebet: 0.02, call4bet: 0.15, callShove: 0.25 },
 };
 
