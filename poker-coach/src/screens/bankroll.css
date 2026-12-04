@@ -13,7 +13,7 @@
 
 /* ---------- Bandeau de pause ---------- */
 .br-pause { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; margin-bottom: 14px; border-radius: var(--radius); background: linear-gradient(160deg, #1d3550, #16283b); border: 1px solid #2d5577; }
-.br-pause-icon { font-size: 1.8rem; line-height: 1; }
+.br-pause-icon { flex: none; font-size: 1.8rem; line-height: 1; }
 .br-pause strong { color: #cfe6ff; font-size: 1.05rem; }
 
 /* ---------- Bankroll actuelle ---------- */
@@ -28,7 +28,9 @@
 
 /* ---------- Bouton géant ---------- */
 .br-note-btn { min-height: 76px; font-size: 1.3rem; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: var(--radius); box-shadow: var(--shadow); }
-.br-note-icon { font-size: 1.4rem; }
+.br-note-icon { flex: none; font-size: 1.4rem; }
+.br-note-paused { flex-direction: row; text-align: left; font-size: 1.15rem; }
+.br-note-sub { display: block; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
 .br-big { min-height: 60px; font-size: 1.1rem; }
 
 /* ---------- Formulaire ---------- */
@@ -100,7 +102,7 @@
 .br-session-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .br-session-title { font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
 .br-session-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 3px 0; }
-.br-session-net { font-weight: 800; font-size: 1.2rem; white-space: nowrap; }
+.br-session-net { flex: none; font-weight: 800; font-size: 1.2rem; white-space: nowrap; }
 .br-session-notes { margin-top: 6px; padding: 6px 8px; border-left: 3px solid var(--line); color: #d5e2da; white-space: pre-wrap; overflow-wrap: anywhere; }
 .br-session-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .br-session-actions .btn { min-height: 48px; padding: 6px 8px; font-size: 0.95rem; }
@@ -109,11 +111,11 @@
 .br-format-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .br-format-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; background: var(--panel-2); border-radius: var(--radius-sm); }
 .br-format-name { font-weight: 700; }
-.br-format-net { font-weight: 800; white-space: nowrap; }
+.br-format-net { flex: none; font-weight: 800; white-space: nowrap; }
 
 /* ---------- Lien et sauvegarde ---------- */
 .br-link { margin-bottom: 14px; min-height: 64px; }
-.br-link-icon { font-size: 1.6rem; }
+.br-link-icon { flex: none; font-size: 1.6rem; }
 .br-backup-text { font-family: ui-monospace, monospace; font-size: 0.8rem; min-height: 90px; }
 .br-file-label { display: flex; align-items: center; justify-content: center; border-style: dashed; }
 .br-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -135,6 +137,8 @@
 .rg-check { cursor: pointer; align-items: flex-start; min-height: 56px; }
 .rg-check input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--good); }
 .rg-check-on { border-color: #2a6b47; background: #183a2a; }
+.rg-verdict { margin-top: 10px; }
+.rg-verdict .callout { margin: 0 0 10px; }
 
 .rg-question { font-size: 1.2rem; font-weight: 600; margin: 16px 0; min-height: 4.4em; }
 .rg-answer { min-height: 64px; font-size: 1.15rem; }
@@ -146,4 +150,4 @@
 
 .rg-tools { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 10px; }
 .rg-tool { display: flex; gap: 10px; align-items: flex-start; }
-.rg-tool-icon { font-size: 1.4rem; line-height: 1.2; }
+.rg-tool-icon { flex: none; width: 1.9rem; text-align: center; font-size: 1.4rem; line-height: 1.2; }

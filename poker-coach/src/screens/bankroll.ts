@@ -51,6 +51,9 @@ import {
 import { monthBars, resultsCurve } from "./bankroll-chart";
 import { backupPanel } from "./bankroll-backup";
 
+/** Nombre de sessions affichées avant « Voir les autres ». */
+const SHOWN = 5;
+
 const MOODS: { value: number; icon: string; label: string }[] = [
   { value: 1, icon: "😣", label: "Très mal" },
   { value: 2, icon: "🙁", label: "Pas top" },
@@ -72,6 +75,12 @@ const MONEY_HELP: Record<GameFormat, { buyIn: string; cashOut: string }> = {
   tournoi: { buyIn: "Inscription, re-entrées comprises.", cashOut: "Tes gains (0 si tu n'as rien gagné)." },
   sitgo: { buyIn: "Inscription(s) du sit & go.", cashOut: "Tes gains (0 si tu n'as rien gagné)." },
 };
+
+/** +15 % / −7 % (vrai signe moins). */
+function signedPct(x: number): string {
+  const p = pct(Math.abs(x), 0);
+  return Math.round(x * 100) === 0 ? p : `${x > 0 ? "+" : "−"}${p}`;
+}
 
 function newId(): string {
   return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -330,11 +339,11 @@ function alertsBlock(sessions: Session[], start: number | null, bankroll: number
   if (start !== null && bankroll > 0) {
     for (const a of moveDownAlerts(bankroll, sessions, today, DEFAULT_RULES)) {
       const rec = a.advice.recommended;
+      const where = !rec ? null : a.format === "cash" ? `Passe en ${rec.label}` : `Joue des ${a.format === "tournoi" ? "tournois" : "sit & go"} à ${rec.label} maximum`;
       items.push(h("div", { class: "callout callout-warning" },
         h("strong", null, `Descends de limite (${FORMAT_LABELS[a.format].toLowerCase()}). `),
-        `Pour jouer « ${a.limite} », il faudrait ${euros(a.needed)} de bankroll et tu as ${euros(a.bankroll)}. `,
-        rec ? `Redescends à ${a.format === "cash" ? rec.label : `${rec.label} maximum`} le temps de te refaire une marge. ` : "Même la plus petite limite est trop chère pour l'instant : entraîne-toi ici en attendant. ",
-        "Ce n'est pas un échec : c'est exactement ce que font les joueurs qui durent."));
+        `Pour « ${a.limite} », il faut ${euros(a.needed)} de bankroll ; tu as ${euros(a.bankroll)}. `,
+        where ? `${where} le temps de refaire ta marge : c'est ce que font les joueurs qui durent.` : "Même la plus petite limite est trop chère pour l'instant : entraîne-toi ici en attendant."));
     }
   }
   const last3 = sortByDate(sessions).slice(-3);
@@ -356,7 +365,7 @@ function statsPanel(sessions: Session[]): HTMLElement {
   tiles.push(statTile("Moyenne par session", st.average === null ? "—" : signedEuros(st.average), "Ton résultat moyen à chaque session.", st.average === null ? "neutral" : toneOf(st.average)));
   if (st.tournamentRoi !== null) {
     const back = 100 * (1 + st.tournamentRoi);
-    tiles.push(statTile("ROI tournois et sit & go", `${st.tournamentRoi > 0 ? "+" : ""}${pct(st.tournamentRoi, 0)}`,
+    tiles.push(statTile("ROI tournois et sit & go", signedPct(st.tournamentRoi),
       `Pour 100 € d'inscriptions, tu as récupéré ${Math.round(back)}\u00a0€.`, toneOf(st.tournamentRoi)));
   }
   if (st.best) tiles.push(statTile("Meilleure session", signedEuros(sessionNet(st.best)), `Ta meilleure session, le ${formatDateFR(st.best.date)}.`, toneOf(sessionNet(st.best))));
@@ -471,7 +480,7 @@ function breakdownPanel(sessions: Session[]): HTMLElement {
         const g = fmt[f];
         const extra = f === "cash"
           ? g.hourly === null ? "" : `${signedEuros(g.hourly)}/h`
-          : g.roi === null ? "" : `ROI ${g.roi > 0 ? "+" : ""}${pct(g.roi, 0)}`;
+          : g.roi === null ? "" : `ROI ${signedPct(g.roi)}`;
         return h("li", { class: "br-format-row" },
           h("div", null,
             h("div", { class: "br-format-name" }, FORMAT_LABELS[f]),
@@ -516,6 +525,7 @@ export const screen: Screen = {
           ok: "Noter une session d'avant ma pause",
           cancel: "Je reste en pause",
           tone: "secondary",
+          cancelTone: "primary",
         });
         if (!ok) return;
       }
@@ -548,8 +558,9 @@ export const screen: Screen = {
       const net = sessions.reduce((a, s) => a + sessionNet(s), 0);
       const bankroll = Math.round(((start ?? 0) + net) * 100) / 100;
       const recent = sortByDate(sessions).reverse();
-      const visible = showAll ? recent : recent.slice(0, 10);
+      const visible = showAll ? recent : recent.slice(0, SHOWN);
       const limitsSet = Object.values(loadLimits()).some((v) => v !== null);
+      const paused = isPaused(loadPause(), Date.now());
 
       const formBlock = form
         ? sessionForm(form.editing, sessions, (s) => {
@@ -561,15 +572,19 @@ export const screen: Screen = {
             draw();
             void afterSave(s, list);
           }, () => { form = null; draw(); })
-        : h("button", { type: "button", class: "btn btn-primary btn-block br-note-btn", onclick: () => void openForm(null) },
-            h("span", { class: "br-note-icon", "aria-hidden": "true" }, "➕"), "Noter une session");
+        : paused
+          ? h("button", { type: "button", class: "btn btn-secondary btn-block br-note-btn br-note-paused", onclick: () => void openForm(null) },
+              h("span", { class: "br-note-icon", "aria-hidden": "true" }, "⏸️"),
+              h("span", null, "Noter une session", h("span", { class: "br-note-sub" }, "Tu es en pause : seulement une session d'avant")))
+          : h("button", { type: "button", class: "btn btn-primary btn-block br-note-btn", onclick: () => void openForm(null) },
+              h("span", { class: "br-note-icon", "aria-hidden": "true" }, "➕"), "Noter une session");
 
       mount(
         root,
         pauseBanner(Date.now(), true),
         bankrollPanel(start, net, draw),
-        alertsBlock(sessions, start, bankroll, today),
         formBlock,
+        alertsBlock(sessions, start, bankroll, today),
         sessions.length === 0 && !form
           ? h("div", { class: "callout callout-tip" },
               h("strong", null, "Comment ça marche ? "),
@@ -596,8 +611,8 @@ export const screen: Screen = {
                   toast("Session supprimée.");
                   draw();
                 }))),
-              recent.length > 10
-                ? button(showAll ? "Voir seulement les 10 dernières" : `Voir les ${recent.length - 10} autres sessions`, () => { showAll = !showAll; draw(); }, "ghost", { class: "btn btn-ghost btn-block" })
+              recent.length > SHOWN
+                ? button(showAll ? `Voir seulement les ${SHOWN} dernières` : `Voir les ${recent.length - SHOWN} autres sessions`, () => { showAll = !showAll; draw(); }, "ghost", { class: "btn btn-ghost btn-block" })
                 : null,
             )
           : null,
