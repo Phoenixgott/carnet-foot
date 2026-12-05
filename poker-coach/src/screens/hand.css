@@ -1,0 +1,38 @@
+/* « Main par main » — grande grille tactile, adaptée tablette. */
+.app-main.hand-wide { max-width: 1200px; }
+.hand-layout { display: grid; gap: 14px; }
+@media (min-width: 820px) {
+  .hand-layout { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+  .hand-right { position: sticky; top: calc(var(--header-h) + 10px); }
+}
+.hand-slots-wrap { margin-top: 12px; }
+.hand-slots { display: flex; gap: 18px; flex-wrap: wrap; }
+.hand-slot-group { display: flex; flex-direction: column; gap: 4px; }
+.hand-step { font-size: 1.1rem; color: var(--gold); }
+.hand-grid-cards { display: flex; flex-direction: column; gap: 6px; }
+.hand-grid-row { display: grid; grid-template-columns: repeat(13, 1fr); gap: 4px; }
+.hand-card {
+  aspect-ratio: 0.72; min-height: 44px; border-radius: 7px; border: 1px solid #c9c9c9; background: #fdfdfb;
+  color: #151515; font-weight: 800; font-size: clamp(0.8rem, 2.6vw, 1.35rem); line-height: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0;
+}
+.hand-card.red, .hand-card.suit-1 { color: #d42a2a; }
+.hand-card.suit-2 { color: #1c62c7; }
+.hand-card.suit-3 { color: #1c8a3c; }
+.hand-card:active { transform: scale(0.94); }
+.hand-card:disabled { opacity: 0.18; cursor: default; }
+.hand-card-suit { font-size: 1.1em; }
+.hand-tools { margin-top: 12px; }
+.hand-tools .btn { flex: 1 1 auto; }
+.hand-verdict { text-align: center; border-width: 2px; }
+.hand-verdict.tone-strong { border-color: var(--good); }
+.hand-verdict.tone-good { border-color: #7fd39f; }
+.hand-verdict.tone-thin { border-color: var(--warn); }
+.hand-verdict.tone-weak { border-color: var(--bad); }
+.hand-pct { font-size: 3.6rem; font-weight: 900; line-height: 1.05; margin: 4px 0; }
+.hand-verdict.tone-strong .hand-pct, .hand-verdict.tone-good .hand-pct { color: var(--good); }
+.hand-verdict.tone-thin .hand-pct { color: var(--warn); }
+.hand-verdict.tone-weak .hand-pct { color: var(--bad); }
+.hand-verdict .progress { margin: 10px 0; }
+.hand-verdict-title { margin: 10px 0 4px; font-size: 1.25rem; }
+.hand-home-tile { min-height: 0; border-color: var(--gold-2); }

@@ -37,6 +37,8 @@ export const screen: Screen = {
         tipBox,
         h("div", { class: "row", style: "margin-top:10px" },
           h("button", { class: "btn btn-ghost", type: "button", onclick: () => { offset++; drawTip(); } }, "Une autre astuce ›"))),
+      h("a", { class: "tile hand-home-tile", href: "#/main" }, h("span", { class: "tile-icon" }, "🂡"), h("span", { class: "tile-title" }, "Main par main"), h("span", { class: "tile-sub" }, "Tes 2 cartes, puis flop, turn, river : tes chances en % et l'avis à chaque étape")),
+      h("div", { style: "height:14px" }),
       h("h2", null, "Par où commencer ?"),
       h("div", { class: "tiles" },
         tile("#/lessons", "📖", "Apprendre", "Leçons courtes, des bases aux tournois", 1),

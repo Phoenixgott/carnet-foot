@@ -1,6 +1,6 @@
 {
   "name": "poker-coach",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Poker Coach : application hors ligne d'entraînement au poker (Texas Hold'em) — à utiliser hors des tables.",
   "private": true,
   "type": "module",
