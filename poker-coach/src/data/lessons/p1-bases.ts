@@ -42,7 +42,7 @@ export const LESSONS_P1_BASES: Lesson[] = [
       {
         type: "example",
         title: "Un coup complet",
-        text: "Tout le monde se couche jusqu'à toi au bouton : tu relances à 0,12 € avec A♥ R♥. La petite blinde se couche, la grosse blinde paie. Flop R♠ 8♥ 3♣ : tu as une **paire de rois**. Elle checke, tu mises 0,10 €, elle paie. Turn V♦, river 2♠ : vous checkez tous les deux. Elle montre R♦ 9♦ : paire de rois aussi, mais ton as bat son 9. Tu gagnes 0,46 €, moins la petite commission de la salle (le rake).",
+        text: "Tout le monde se couche jusqu'à toi au bouton : tu relances à 0,12 € avec A♥ K♥. La petite blinde se couche, la grosse blinde paie. Flop K♠ 8♥ 3♣ : tu as une **paire de rois**. Elle checke, tu mises 0,10 €, elle paie. Turn J♦, river 2♠ : vous checkez tous les deux. Elle montre K♦ 9♦ : paire de rois aussi, mais ton as bat son 9. Tu gagnes 0,46 €, moins la petite commission de la salle (le rake).",
         cards: "AhKh | Ks8h3cJd2s",
       },
       {
@@ -126,7 +126,7 @@ export const LESSONS_P1_BASES: Lesson[] = [
       {
         type: "example",
         title: "La main parfaite",
-        text: "Avec A♥ R♥ et D♥ V♥ 10♥ au tableau, tu as une **quinte flush royale**. Ne l'attends pas : elle arrive environ 3 fois sur 100 000.",
+        text: "Avec A♥ K♥ et Q♥ J♥ 10♥ au tableau, tu as une **quinte flush royale**. Ne l'attends pas : elle arrive environ 3 fois sur 100 000.",
         cards: "AhKh | QhJhTh3c2d",
       },
       { type: "h", text: "Départager deux mains du même type" },
@@ -143,13 +143,13 @@ export const LESSONS_P1_BASES: Lesson[] = [
       {
         type: "example",
         title: "Le kicker fait la différence",
-        text: "Tu as A♥ R♦, ton adversaire A♣ D♥. Vous avez tous les deux une paire d'as. Ta main : A A R 9 7. La sienne : A A D 9 7. Ton roi bat sa dame : tu gagnes.",
+        text: "Tu as A♥ K♦, ton adversaire A♣ Q♥. Vous avez tous les deux une paire d'as. Ta main : A A R 9 7. La sienne : A A D 9 7. Ton roi bat sa dame : tu gagnes.",
         cards: "AhKd | As9c7d4h2s",
       },
       {
         type: "example",
         title: "On joue le tableau",
-        text: "Le tableau forme une quinte de 5 à 9. Ni toi (R♣ 2♦) ni ton adversaire (A♠ 3♦) ne faites mieux : vous jouez tous les deux le tableau et partagez le pot. Un joueur avec un 10 aurait gagné avec une quinte au 10.",
+        text: "Le tableau forme une quinte de 5 à 9. Ni toi (K♣ 2♦) ni ton adversaire (A♠ 3♦) ne faites mieux : vous jouez tous les deux le tableau et partagez le pot. Un joueur avec un 10 aurait gagné avec une quinte au 10.",
         cards: "Kc2d | 9h8s7d6c5h",
       },
       {
@@ -171,7 +171,7 @@ export const LESSONS_P1_BASES: Lesson[] = [
         explanation: "La couleur bat la quinte, qui bat le brelan, qui bat la double paire.",
       },
       {
-        question: "Tableau : R♠ R♦ 8♣ 5♥ 2♠. Tu as A♣ 9♦, ton adversaire D♥ D♣. Qui gagne ?",
+        question: "Tableau : K♠ K♦ 8♣ 5♥ 2♠. Tu as A♣ 9♦, ton adversaire Q♥ Q♣. Qui gagne ?",
         choices: ["Toi, grâce à ton as", "Ton adversaire, avec sa double paire", "Partage"],
         answer: 1,
         explanation: "Il a deux paires : rois (du tableau) et dames. Toi, tu n'as qu'une paire de rois avec un as.",
@@ -328,7 +328,7 @@ export const LESSONS_P1_BASES: Lesson[] = [
       {
         type: "example",
         title: "Même main, deux positions",
-        text: "Avec R♥ V♣ (KJo) : au bouton, quand tout le monde s'est couché, relance sans hésiter. En UTG, passe : si on te relance, tu seras souvent dominé (par AK, KQ, AJ) et hors de position.",
+        text: "Avec K♥ J♣ (KJo) : au bouton, quand tout le monde s'est couché, relance sans hésiter. En UTG, passe : si on te relance, tu seras souvent dominé (par AK, KQ, AJ) et hors de position.",
         cards: "KhJc",
       },
       {
@@ -424,7 +424,7 @@ export const LESSONS_P1_BASES: Lesson[] = [
       {
         type: "example",
         title: "Suivre ou relancer ?",
-        text: "Un joueur a limpé (payé 0,05 €), tu es au bouton avec A♥ D♦. Si tu suis, 3 ou 4 joueurs verront le flop et ta main perdra de sa valeur. Si tu relances à 0,20 € (3 BB + 1 BB par limper), tu joueras souvent à deux, en position, avec la meilleure main et l'initiative.",
+        text: "Un joueur a limpé (payé 0,05 €), tu es au bouton avec A♥ Q♦. Si tu suis, 3 ou 4 joueurs verront le flop et ta main perdra de sa valeur. Si tu relances à 0,20 € (3 BB + 1 BB par limper), tu joueras souvent à deux, en position, avec la meilleure main et l'initiative.",
         cards: "AhQd",
       },
       {
@@ -470,7 +470,7 @@ export const LESSONS_P1_BASES: Lesson[] = [
         explanation: "La « station » joue trop de mains et paie trop : c'est le profil le plus fréquent aux petites limites.",
       },
       {
-        question: "Pourquoi éviter R♣ 7♦ face à une relance ?",
+        question: "Pourquoi éviter K♣ 7♦ face à une relance ?",
         choices: [
           "Quand tu touches ton roi, l'adversaire a souvent un roi avec un meilleur kicker",
           "Parce que le 7 porte malheur",

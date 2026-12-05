@@ -19,10 +19,10 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
         type: "table",
         head: ["Texture", "Exemple", "Ce que ça veut dire"],
         rows: [
-          ["**Sec**", "R♠ 7♦ 2♣", "Peu de tirages : la main qui mène au flop mène souvent à la river"],
-          ["**Coordonné**", "V♥ 10♥ 9♣", "Beaucoup de quintes, couleurs et doubles paires possibles"],
+          ["**Sec**", "K♠ 7♦ 2♣", "Peu de tirages : la main qui mène au flop mène souvent à la river"],
+          ["**Coordonné**", "J♥ 10♥ 9♣", "Beaucoup de quintes, couleurs et doubles paires possibles"],
           ["**Apparié**", "8♠ 8♦ 4♣", "Peu de mains l'ont touché"],
-          ["**Monotone**", "D♥ 8♥ 3♥", "Trois cartes d'une couleur : une couleur est déjà possible"],
+          ["**Monotone**", "Q♥ 8♥ 3♥", "Trois cartes d'une couleur : une couleur est déjà possible"],
         ],
       },
       {
@@ -41,13 +41,13 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
       {
         type: "example",
         title: "C-bet facile",
-        text: "Tu ouvres au bouton à 2,5 BB, la grosse blinde paie : pot de 5,5 BB. Flop R♥ 7♣ 2♦ : rien pour toi, mais ce tableau sec favorise ta sélection. Mise **environ 1,8 BB** (un tiers du pot). Elle devra se défendre avec une paire, et elle rate souvent.",
+        text: "Tu ouvres au bouton à 2,5 BB, la grosse blinde paie : pot de 5,5 BB. Flop K♥ 7♣ 2♦ : rien pour toi, mais ce tableau sec favorise ta sélection. Mise **environ 1,8 BB** (un tiers du pot). Elle devra se défendre avec une paire, et elle rate souvent.",
         cards: "AsQd | Kh7c2d",
       },
       {
         type: "example",
         title: "Mieux vaut checker",
-        text: "Même situation, flop 10♥ 9♥ 8♣. Avec A♠ R♦, tu n'as ni paire ni vrai tirage, et ce tableau touche beaucoup les mains de la grosse blinde (valets, 7, 9-8, 10-9, tirages). Checke : tu verras le turn gratuitement, avec un as ou un roi comme espoir.",
+        text: "Même situation, flop 10♥ 9♥ 8♣. Avec A♠ K♦, tu n'as ni paire ni vrai tirage, et ce tableau touche beaucoup les mains de la grosse blinde (valets, 7, 9-8, 10-9, tirages). Checke : tu verras le turn gratuitement, avec un as ou un roi comme espoir.",
         cards: "AsKd | Th9h8c",
       },
       {
@@ -68,7 +68,7 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
     quiz: [
       {
         question: "Quel flop est le plus « sec » ?",
-        choices: ["V♥ 10♥ 9♣", "R♠ 7♦ 2♣", "8♠ 7♠ 6♦"],
+        choices: ["J♥ 10♥ 9♣", "K♠ 7♦ 2♣", "8♠ 7♠ 6♦"],
         answer: 1,
         explanation: "R-7-2 de trois couleurs différentes n'offre presque aucun tirage.",
       },
@@ -79,7 +79,7 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
         explanation: "Sur un tableau sec qui te favorise, une petite mise suffit : elle coûte peu et fait coucher beaucoup de mains.",
       },
       {
-        question: "Tu as relancé préflop, trois adversaires paient. Flop 9♥ 8♥ 6♣, tu as A♣ R♦. Que fais-tu le plus souvent ?",
+        question: "Tu as relancé préflop, trois adversaires paient. Flop 9♥ 8♥ 6♣, tu as A♣ K♦. Que fais-tu le plus souvent ?",
         choices: ["C-bet obligatoire", "Check", "Tapis"],
         answer: 1,
         explanation: "À quatre joueurs sur un tableau coordonné, quelqu'un a presque toujours touché : sans main ni tirage, checke.",
@@ -121,7 +121,7 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
       },
       {
         type: "table",
-        head: ["Ta main", "Exemple sur R♦ 8♠ 3♥", "Plan habituel"],
+        head: ["Ta main", "Exemple sur K♦ 8♠ 3♥", "Plan habituel"],
         rows: [
           ["Forte", "A-R, brelan de 8", "Mise pour la valeur, souvent sur plusieurs rues"],
           ["Moyenne", "7-7, 8-x, roi avec petit kicker", "Checke ou paie une mise raisonnable"],
@@ -239,7 +239,7 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
       {
         type: "example",
         title: "Semi-bluff avec la couleur max",
-        text: "Avec A♥ 5♥ sur R♥ 9♥ 3♣, tu as le tirage à la couleur max, plus un as qui peut parfois gagner. Contre R-D, ton équité est d'environ **46 %** si vous allez à l'abattage. Une relance peut le faire coucher ; s'il paie, tu as presque une chance sur deux.",
+        text: "Avec A♥ 5♥ sur K♥ 9♥ 3♣, tu as le tirage à la couleur max, plus un as qui peut parfois gagner. Contre R-D, ton équité est d'environ **46 %** si vous allez à l'abattage. Une relance peut le faire coucher ; s'il paie, tu as presque une chance sur deux.",
         cards: "Ah5h | Kh9h3c",
       },
       { type: "h", text: "Attention aux mauvais tirages" },
@@ -329,13 +329,13 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
       {
         type: "example",
         title: "Check au turn en position",
-        text: "Tu ouvres au bouton avec A♦ V♣, la grosse blinde paie. Flop V♠ 8♥ 4♣ : top paire, meilleur kicker ; tu mises, elle paie. Turn R♦ : une carte qui améliore ses rois. Checke derrière : le pot reste petit et tu vois la river gratuitement. À la river, tu pourras miser pour la valeur ou payer une mise raisonnable.",
+        text: "Tu ouvres au bouton avec A♦ J♣, la grosse blinde paie. Flop J♠ 8♥ 4♣ : top paire, meilleur kicker ; tu mises, elle paie. Turn K♦ : une carte qui améliore ses rois. Checke derrière : le pot reste petit et tu vois la river gratuitement. À la river, tu pourras miser pour la valeur ou payer une mise raisonnable.",
         cards: "AdJc | Js8h4cKd",
       },
       {
         type: "example",
         title: "Erreur classique",
-        text: "Avec R♥ 9♣ sur R♦ 7♠ 3♥, tu mises et l'adversaire relance. Si tu relances encore, seules les mains meilleures (R-D, R-V, A-R, 7-7, 3-3) continuent. Contre A-R, tu n'as qu'environ **12 %**. Paie ou passe selon l'adversaire, mais ne gonfle pas le pot.",
+        text: "Avec K♥ 9♣ sur K♦ 7♠ 3♥, tu mises et l'adversaire relance. Si tu relances encore, seules les mains meilleures (R-D, R-V, A-R, 7-7, 3-3) continuent. Contre A-R, tu n'as qu'environ **12 %**. Paie ou passe selon l'adversaire, mais ne gonfle pas le pot.",
         cards: "Kh9c | Kd7s3h",
       },
       {
@@ -428,7 +428,7 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
       {
         type: "example",
         title: "Taille selon le tableau",
-        text: "Avec D♠ D♦ sur V♥ 9♥ 4♣, beaucoup de tirages existent (cœurs, 10-8, D-10). Mise **2/3 à 3/4 du pot** pour qu'ils paient cher. Sur un R♣ 7♦ 2♠ sec avec A-R, un tiers du pot suffit.",
+        text: "Avec Q♠ Q♦ sur J♥ 9♥ 4♣, beaucoup de tirages existent (cœurs, 10-8, D-10). Mise **2/3 à 3/4 du pot** pour qu'ils paient cher. Sur un K♣ 7♦ 2♠ sec avec A-R, un tiers du pot suffit.",
         cards: "QsQd | Jh9h4c",
       },
       {
@@ -460,7 +460,7 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
         explanation: "Mise ÷ (pot + mise) = 1 ÷ 2 = 50 %.",
       },
       {
-        question: "Tableau V♥ 9♥ 4♣, tu as une paire de dames. Quelle taille ?",
+        question: "Tableau J♥ 9♥ 4♣, tu as une paire de dames. Quelle taille ?",
         choices: ["Un quart du pot", "2/3 à 3/4 du pot", "Pas de mise"],
         answer: 1,
         explanation: "Tableau coordonné : fais payer cher les nombreux tirages.",
@@ -533,7 +533,7 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
     quiz: [
       {
         question: "Quelle main est un bon check-raise en semi-bluff sur 8♠ 5♦ 2♠ ?",
-        choices: ["7♠ 6♠", "A♥ 3♦", "R♣ D♦"],
+        choices: ["7♠ 6♠", "A♥ 3♦", "K♣ Q♦"],
         answer: 0,
         explanation: "7♠ 6♠ a 15 outs (couleur + quinte par les deux bouts) : beaucoup d'équité même s'il est payé.",
       },
@@ -581,7 +581,7 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
       {
         type: "example",
         title: "Valeur fine",
-        text: "Tu as R♠ D♦ sur R♦ 8♣ 5♥ 3♠ 2♦. Ton adversaire a payé au flop et au turn, puis checke la river. R-V, R-10, R-9, les 8 et des paires moyennes peuvent payer une mise de **moitié du pot**. Tu perds contre A-R, les doubles paires, les brelans et les quintes (A-4, 6-4), mais elles sont moins nombreuses. Mise, mais pas trop gros.",
+        text: "Tu as K♠ Q♦ sur K♦ 8♣ 5♥ 3♠ 2♦. Ton adversaire a payé au flop et au turn, puis checke la river. R-V, R-10, R-9, les 8 et des paires moyennes peuvent payer une mise de **moitié du pot**. Tu perds contre A-R, les doubles paires, les brelans et les quintes (A-4, 6-4), mais elles sont moins nombreuses. Mise, mais pas trop gros.",
         cards: "KsQd | Kd8c5h3s2d",
       },
       { type: "h", text: "Le bluff catcher" },
@@ -601,7 +601,7 @@ export const LESSONS_P1_POSTFLOP: Lesson[] = [
       {
         type: "example",
         title: "Bluff catcher",
-        text: "Tu as A♣ D♦ (top paire, meilleur kicker) sur D♥ V♥ 7♣ 4♠ 2♥. Le troisième cœur arrive à la river et ton adversaire mise gros. Tu bats R-10 ou 10-9 sans cœur, qui ont raté leur quinte, mais tu perds contre toutes les couleurs. C'est un bluff catcher : à toi de juger s'il bluffe assez.",
+        text: "Tu as A♣ Q♦ (top paire, meilleur kicker) sur Q♥ J♥ 7♣ 4♠ 2♥. Le troisième cœur arrive à la river et ton adversaire mise gros. Tu bats R-10 ou 10-9 sans cœur, qui ont raté leur quinte, mais tu perds contre toutes les couleurs. C'est un bluff catcher : à toi de juger s'il bluffe assez.",
         cards: "AcQd | QhJh7c4s2h",
       },
       {

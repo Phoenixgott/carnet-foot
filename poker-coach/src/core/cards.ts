@@ -22,8 +22,12 @@ export const RANK_NAMES_FR = [
   "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix",
   "valet", "dame", "roi", "as",
 ] as const;
-/** Lettre affichée en français pour les figures (V, D, R, A) ; le 10 s'affiche "10". */
-export const RANK_LABELS_FR = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "V", "D", "R", "A"] as const;
+/**
+ * Lettre affichée sur les cartes : système anglais, comme sur les salles en ligne
+ * (J = valet, Q = dame, K = roi, A = as) ; le 10 s'affiche "10".
+ * (Le nom historique « _FR » est gardé pour ne pas casser les imports.)
+ */
+export const RANK_LABELS_FR = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"] as const;
 
 export const NB_CARDS = 52;
 
@@ -74,7 +78,7 @@ export function cardsToString(cards: readonly Card[]): string {
   return cards.map(cardToString).join(" ");
 }
 
-/** 51 → "A♠" (affichage français : 10, V, D, R, A). */
+/** 51 → "A♠" (affichage : 10, J, Q, K, A). */
 export function cardLabel(c: Card): string {
   return RANK_LABELS_FR[rankOf(c)]! + SUIT_SYMBOLS[suitOf(c)]!;
 }

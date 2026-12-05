@@ -141,13 +141,13 @@ export const LESSONS_P1_PREFLOP: Lesson[] = [
       {
         type: "example",
         title: "Ouverture standard",
-        text: "Tout le monde se couche jusqu'à toi au CO, tu as A♥ V♦. Relance à **0,12 €**. Si les blindes se couchent, tu gagnes 0,07 € sans voir de flop ; sinon, tu joues en position avec l'initiative.",
+        text: "Tout le monde se couche jusqu'à toi au CO, tu as A♥ J♦. Relance à **0,12 €**. Si les blindes se couchent, tu gagnes 0,07 € sans voir de flop ; sinon, tu joues en position avec l'initiative.",
         cards: "AhJd",
       },
       {
         type: "example",
         title: "Isoler un limper",
-        text: "Un joueur UTG limpe à 0,05 €. Au bouton avec R♠ D♠, ne te contente pas de suivre : relance à **0,20 €** (3 BB + 1 BB). Souvent, tu joueras seul contre le limper, en position, avec la meilleure main.",
+        text: "Un joueur UTG limpe à 0,05 €. Au bouton avec K♠ Q♠, ne te contente pas de suivre : relance à **0,20 €** (3 BB + 1 BB). Souvent, tu joueras seul contre le limper, en position, avec la meilleure main.",
         cards: "KsQs",
       },
       {
@@ -244,13 +244,13 @@ export const LESSONS_P1_PREFLOP: Lesson[] = [
       {
         type: "example",
         title: "Le piège classique",
-        text: "UTG relance, tu paies au HJ avec R♥ V♣. Flop R♦ 8♠ 4♣ : top paire ! Il mise, tu paies ; au turn, il mise encore. Le problème : une relance d'UTG contient AK, KQ, AA, KK… qui te battent toutes. Tu perds souvent un gros pot avec une « belle » main.",
+        text: "UTG relance, tu paies au HJ avec K♥ J♣. Flop K♦ 8♠ 4♣ : top paire ! Il mise, tu paies ; au turn, il mise encore. Le problème : une relance d'UTG contient AK, KQ, AA, KK… qui te battent toutes. Tu perds souvent un gros pot avec une « belle » main.",
         cards: "KhJc | Kd8s4c",
       },
       {
         type: "example",
         title: "La même main, bien jouée",
-        text: "Tout le monde se couche jusqu'à toi au bouton : avec R♥ V♣, relance. Les blindes ont rarement une main qui te domine, et tu auras la position.",
+        text: "Tout le monde se couche jusqu'à toi au bouton : avec K♥ J♣, relance. Les blindes ont rarement une main qui te domine, et tu auras la position.",
         cards: "KhJc",
       },
       {
@@ -337,7 +337,7 @@ export const LESSONS_P1_PREFLOP: Lesson[] = [
       {
         type: "example",
         title: "3-bet pour la valeur",
-        text: "Le CO ouvre à 0,12 €. Au bouton avec A♠ R♦, tu 3-bet à **0,36 €** (3 fois). Tu es devant presque toutes les mains qui paient, et tu joueras en position.",
+        text: "Le CO ouvre à 0,12 €. Au bouton avec A♠ K♦, tu 3-bet à **0,36 €** (3 fois). Tu es devant presque toutes les mains qui paient, et tu joueras en position.",
         cards: "AsKd",
       },
       {
@@ -440,13 +440,13 @@ export const LESSONS_P1_PREFLOP: Lesson[] = [
       {
         type: "example",
         title: "Défense correcte",
-        text: "Le bouton ouvre à 0,12 €, la petite blinde passe. Tu as D♥ 9♥ en grosse blinde : tu paies 0,07 € pour un pot final de 0,26 €, soit 27 % d'équité nécessaire. Main assortie et connectée : un call facile.",
+        text: "Le bouton ouvre à 0,12 €, la petite blinde passe. Tu as Q♥ 9♥ en grosse blinde : tu paies 0,07 € pour un pot final de 0,26 €, soit 27 % d'équité nécessaire. Main assortie et connectée : un call facile.",
         cards: "Qh9h",
       },
       {
         type: "example",
         title: "Défense ratée",
-        text: "UTG ouvre à 0,12 €. Tu as R♣ 3♦. La cote semble correcte, mais ta main est faible contre une sélection serrée (AK, KQ, paires hautes) et tu joueras hors de position. Passe.",
+        text: "UTG ouvre à 0,12 €. Tu as K♣ 3♦. La cote semble correcte, mais ta main est faible contre une sélection serrée (AK, KQ, paires hautes) et tu joueras hors de position. Passe.",
         cards: "Kc3d",
       },
       {
@@ -537,13 +537,13 @@ export const LESSONS_P1_PREFLOP: Lesson[] = [
       {
         type: "example",
         title: "Brelan au flop",
-        text: "Le CO ouvre à 0,12 €, tu paies au bouton avec 6♣ 6♦. Flop R♠ 6♥ 2♦ : brelan de 6 ! Si ton adversaire a un roi, il peut payer plusieurs mises. C'est pour ce genre de coup que tu as payé.",
+        text: "Le CO ouvre à 0,12 €, tu paies au bouton avec 6♣ 6♦. Flop K♠ 6♥ 2♦ : brelan de 6 ! Si ton adversaire a un roi, il peut payer plusieurs mises. C'est pour ce genre de coup que tu as payé.",
         cards: "6c6d | Ks6h2d",
       },
       {
         type: "example",
         title: "Flop raté",
-        text: "Même départ, mais le flop est A♥ D♠ 9♣ : trois cartes au-dessus de ta paire. S'il mise, passe sans regret. Ça arrivera presque 9 fois sur 10.",
+        text: "Même départ, mais le flop est A♥ Q♠ 9♣ : trois cartes au-dessus de ta paire. S'il mise, passe sans regret. Ça arrivera presque 9 fois sur 10.",
         cards: "6c6d | AhQs9c",
       },
       {
@@ -585,7 +585,7 @@ export const LESSONS_P1_PREFLOP: Lesson[] = [
         explanation: "Elles s'ajoutent à l'argent déjà au milieu pour juger si un call est rentable.",
       },
       {
-        question: "Tu as 55, le flop est A♠ R♦ 9♥ et ton adversaire mise. Que fais-tu le plus souvent ?",
+        question: "Tu as 55, le flop est A♠ K♦ 9♥ et ton adversaire mise. Que fais-tu le plus souvent ?",
         choices: ["Je relance pour savoir où j'en suis", "Je passe", "Je paie jusqu'à la river"],
         answer: 1,
         explanation: "Ton plan était de toucher un brelan. C'est raté, et ta paire est sous trois cartes.",

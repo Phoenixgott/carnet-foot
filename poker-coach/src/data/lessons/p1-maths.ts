@@ -241,7 +241,7 @@ export const LESSONS_P1_MATHS: Lesson[] = [
       {
         type: "example",
         title: "Tirage non max",
-        text: "Avec 7♥ 6♥ sur R♥ 9♥ 3♣, tu as un tirage couleur, mais un adversaire avec A♥ ou D♥ et un autre cœur ferait une couleur plus haute. Quand le quatrième cœur tombe, tu risques de perdre un gros pot.",
+        text: "Avec 7♥ 6♥ sur K♥ 9♥ 3♣, tu as un tirage couleur, mais un adversaire avec A♥ ou Q♥ et un autre cœur ferait une couleur plus haute. Quand le quatrième cœur tombe, tu risques de perdre un gros pot.",
         cards: "7h6h | Kh9h3c",
       },
       {
@@ -310,10 +310,10 @@ export const LESSONS_P1_MATHS: Lesson[] = [
         type: "table",
         head: ["Avant le flop", "Équité"],
         rows: [
-          ["A♠ A♥ contre R♣ R♦", "≈ 81 % contre 19 %"],
-          ["A♠ R♦ contre D♥ D♣", "≈ 43 % contre 57 %"],
-          ["5♣ 5♦ contre A♠ R♥", "≈ 55 % contre 45 %"],
-          ["A♠ R♦ contre A♣ D♥", "≈ 74 % contre 26 %"],
+          ["A♠ A♥ contre K♣ K♦", "≈ 81 % contre 19 %"],
+          ["A♠ K♦ contre Q♥ Q♣", "≈ 43 % contre 57 %"],
+          ["5♣ 5♦ contre A♠ K♥", "≈ 55 % contre 45 %"],
+          ["A♠ K♦ contre A♣ Q♥", "≈ 74 % contre 26 %"],
           ["A♠ A♥ contre une main au hasard", "≈ 85 %"],
         ],
       },
@@ -354,7 +354,7 @@ export const LESSONS_P1_MATHS: Lesson[] = [
     ],
     quiz: [
       {
-        question: "Avant le flop, A♠ R♦ contre D♥ D♣ : qui est favori ?",
+        question: "Avant le flop, A♠ K♦ contre Q♥ Q♣ : qui est favori ?",
         choices: ["AK, nettement", "QQ, légèrement (≈ 57 %)", "C'est exactement 50/50"],
         answer: 1,
         explanation: "La paire est légèrement favorite contre deux cartes plus hautes : c'est le fameux « pile ou face ».",
@@ -515,7 +515,7 @@ export const LESSONS_P1_MATHS: Lesson[] = [
       {
         type: "example",
         title: "L'effet bloqueur",
-        text: "Trois cœurs au tableau. Avec A♥ D♣, tu n'as pas de couleur, juste hauteur as. Mais ton A♥ **bloque** la couleur max : l'adversaire ne peut jamais l'avoir. Si tu bluffes en représentant la couleur, il ne pourra jamais payer avec la meilleure main possible.",
+        text: "Trois cœurs au tableau. Avec A♥ Q♣, tu n'as pas de couleur, juste hauteur as. Mais ton A♥ **bloque** la couleur max : l'adversaire ne peut jamais l'avoir. Si tu bluffes en représentant la couleur, il ne pourra jamais payer avec la meilleure main possible.",
         cards: "AhQc | Kh9h4h7s2c",
       },
       {

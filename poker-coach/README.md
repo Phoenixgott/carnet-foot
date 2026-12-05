@@ -8,7 +8,7 @@ Aucune permission (pas même internet), aucune donnée envoyée. 18+.
 > Aucune méthode ne garantit de gagner. Aide : Joueurs Info Service, 09 74 75 13 13.
 
 ## Installer
-Télécharge `release/PokerCoach-1.1.0.apk` sur ton téléphone Android, ouvre-le et autorise
+Télécharge `release/PokerCoach-1.2.0.apk` sur ton téléphone Android, ouvre-le et autorise
 l'installation depuis cette source. Détails : `docs/APK.md`.
 
 ## Contenu

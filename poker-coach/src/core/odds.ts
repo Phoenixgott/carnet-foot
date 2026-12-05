@@ -206,7 +206,7 @@ export function outsSummary(r: OutsResult): string {
   return `${n} out${n > 1 ? "s" : ""} (${parts})`;
 }
 
-/** Liste lisible des cartes d'un groupe d'outs : « A♥ R♥ 7♥ ». */
+/** Liste lisible des cartes d'un groupe d'outs : « A♥ K♥ 7♥ ». */
 export function outsCardsLabel(cards: readonly Card[]): string {
   return cards.map(cardLabel).join(" ");
 }

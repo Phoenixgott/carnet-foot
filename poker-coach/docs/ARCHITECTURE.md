@@ -49,7 +49,7 @@ sans le signaler.
 
 - `src/core/cards.ts` — carte = entier 0..51, `rang = c >> 2` (0 = deux … 12 = as), `couleur = c & 3`
   (0 pique, 1 cœur, 2 carreau, 3 trèfle). `Combo = readonly [Card, Card]`. `parseCard("As")`,
-  `parseCards("AsKd 7h")`, `cardToString`, `cardLabel` (affichage FR « A♠ », « 10♥ », « V♦ »),
+  `parseCards("AsKd 7h")`, `cardToString`, `cardLabel` (affichage anglais « A♠ », « 10♥ », « J♦ », « Q♣ », « K♠ »),
   `deckWithout(dead)`, `makeRng(seed)`, `shuffle`.
 - `src/core/types.ts` — `PreflopChart`, `PushFoldChart`, `Lesson`, `LessonBlock`, `QuizQuestion`,
   `Tip`, `GlossaryEntry`, `Position`, `POSITIONS_6MAX`.
