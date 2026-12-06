@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <!-- Sécurité : aucun script inline, aucune ressource externe -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1028">
+  <meta name="color-scheme" content="dark">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="L'Œil de Bastille — un polar narratif, Paris 1974.">
+  <title>L'Œil de Bastille</title>
+
+  <!-- Styles : thème (DA), mise en page (moteur), mini-jeux -->
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/minijeux.css">
+</head>
+<body class="moment-nuit taille-moyen" data-ecran="chargement">
+  <div id="app">
+    <!-- Affiché tant que le moteur n'a pas pris la main -->
+    <div class="ecran-chargement">
+      <p class="chargement-texte">Ouverture du dossier…</p>
+    </div>
+  </div>
+  <noscript>
+    <p class="ecran-secours">L'Œil de Bastille a besoin de JavaScript pour mener l'enquête.</p>
+  </noscript>
+
+  <!-- 1. Espace de noms commun (toujours en premier) -->
+  <script src="js/noir.js"></script>
+
+  <!-- 2. Son et illustrations -->
+  <script src="js/audio/audio.js"></script>
+  <script src="js/art/illustrations.js"></script>
+
+  <!-- 3. Mini-jeux (un fichier par mini-jeu) -->
+  <script src="js/minijeux/fouille.js"></script>
+  <script src="js/minijeux/crochetage.js"></script>
+  <script src="js/minijeux/filature.js"></script>
+  <script src="js/minijeux/billets.js"></script>
+  <script src="js/minijeux/coffre.js"></script>
+  <script src="js/minijeux/enigme.js"></script>
+  <script src="js/minijeux/dechiffrage.js"></script>
+  <script src="js/minijeux/interrogatoire.js"></script>
+
+  <!-- 4. Chapitres (avant le moteur) -->
+  <script src="js/chapitres/chapitre1.js"></script>
+
+  <!-- 5. Moteur (jeu.js démarre le jeu sur DOMContentLoaded) -->
+  <script src="js/moteur/etat.js"></script>
+  <script src="js/moteur/sauvegarde.js"></script>
+  <script src="js/moteur/rendu.js"></script>
+  <script src="js/moteur/menu.js"></script>
+  <script src="js/moteur/jeu.js"></script>
+</body>
+</html>
