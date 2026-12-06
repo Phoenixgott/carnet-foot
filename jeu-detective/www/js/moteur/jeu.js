@@ -344,7 +344,7 @@
           if (s.indiceVu >= indices.length) boutonAide.disabled = true;
         });
       }
-      var titre = (def && def.titre) || 'Épreuve';
+      var titre = (def && def.titre) || 'Épreuve mystère';
       var consigne = (def && def.consigne) || '';
 
       var racine = el('div', { class: 'minijeu-ecran', test: 'minijeu', role: 'dialog', 'aria-label': titre, data: { minijeu: mj.id || '', moment: moment } }, [
@@ -492,6 +492,7 @@
     J.session = null;
     appelerNettoyer(s);
     document.body.classList.remove('minijeu-actif');
+    if (document.body.getAttribute('data-ecran') === 'minijeu') document.body.setAttribute('data-ecran', 'jeu');
     if (s.racine) {
       var r = s.racine;
       r.classList.remove('visible');
@@ -763,6 +764,14 @@
     musique: function (id) { if (id !== J.musique) musique(id); },
     // outils de test / débogage (QA)
     allerA: function (id) { if (J.chapitre) allerA(id); },
+    // termine le mini-jeu en cours comme si le joueur l'avait réussi / raté
+    terminerMinijeu: function (reussite) {
+      var s = J.session;
+      if (!s || s.termine) return false;
+      s.termine = true;
+      finManche(s, !!reussite);
+      return true;
+    },
     etat: function () { return J.etat ? E.cloner(J.etat) : null; },
     point: function () { return J.point ? E.cloner(J.point) : null; },
     ecran: function () { return document.body.getAttribute('data-ecran') || ''; },

@@ -166,6 +166,8 @@
     }
     coucheModales.appendChild(fond);
     pile.push(entree);
+    // les notifications en cours ne doivent pas masquer la fenêtre
+    if (coucheToasts) vider(coucheToasts);
     void fond.offsetWidth;
     fond.classList.add('visible');
     // focus sur le premier bouton pour le clavier
@@ -248,8 +250,7 @@
       t.classList.add('sortie');
       setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, delai(400));
     }
-    var minuterie = setTimeout(retirer, duree);
-    t.addEventListener('click', function () { clearTimeout(minuterie); retirer(); });
+    setTimeout(retirer, duree);
   };
 
   // Affiche une erreur non bloquante (jamais d'écran blanc)
@@ -457,7 +458,9 @@
         if (def.couleur) bulle.style.borderColor = def.couleur;
         if (!portrait) bulle.querySelector('.bulle-portrait').textContent = nom.charAt(0);
         zoneTexte.appendChild(bulle);
-        items.push({ el: bulle, tape: t2.tape, reste: t2.reste, texte: t2.texte, surDebut: function () { if (o.rappels.rencontre) o.rappels.rencontre(p.perso); } });
+        // le personnage entre dans l'onglet « Personnages » du carnet
+        if (o.rappels.rencontre) o.rappels.rencontre(p.perso);
+        items.push({ el: bulle, tape: t2.tape, reste: t2.reste, texte: t2.texte });
         return;
       }
       if (p.texte !== undefined) {
@@ -580,7 +583,7 @@
 
     if (sc.minijeu) {
       var def = sur(function () { return NOIR.minijeux.obtenir(sc.minijeu.id); }, null);
-      var titre = (def && def.titre) || 'Épreuve';
+      var titre = (def && def.titre) || 'Épreuve mystère';
       var consigne = (def && def.consigne) || '';
       sortie.appendChild(el('div', { class: 'carte-minijeu' }, [
         el('div', { class: 'carte-minijeu-sur', texte: 'Épreuve' }),

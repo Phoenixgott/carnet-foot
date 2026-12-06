@@ -136,7 +136,7 @@
   animation: mj-tamponner 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
   max-width: 88%;
 }
-.mj-tampon strong { display: block; font-size: 1.7rem; letter-spacing: 0.08em; line-height: 1.1; }
+.mj-tampon strong { display: block; white-space: nowrap; font-size: 1.7rem; letter-spacing: 0.08em; line-height: 1.1; }
 .mj-tampon span { display: block; margin-top: 4px; font-size: 0.8rem; text-transform: none; color: var(--mj-encre); }
 .mj-tampon-ok { color: #2f6b2a; }
 .mj-tampon-ko { color: var(--mj-tampon); }
@@ -349,6 +349,108 @@
 .mj-cof-prop { font-weight: bold; letter-spacing: 0.2em; font-size: 1.05rem; }
 .mj-cof-voyants { margin-left: auto; display: grid; grid-template-columns: repeat(2, 12px); gap: 3px; }
 .mj-cof-voyants .mj-voyant { width: 12px; height: 12px; }
+
+/* =====================================================================
+   ÉNIGME (fiche de police dactylographiée)
+   ===================================================================== */
+.mj-fiche {
+  position: relative;
+  padding: 14px 16px 16px 30px;
+  color: var(--mj-encre);
+  background:
+    radial-gradient(circle at 88% 82%, rgba(120, 70, 20, 0.18) 0 34px, transparent 36px),
+    radial-gradient(circle at 88% 82%, transparent 0 30px, rgba(120, 70, 20, 0.12) 31px 33px, transparent 34px),
+    repeating-linear-gradient(180deg, transparent 0 25px, rgba(60, 90, 160, 0.13) 25px 26px),
+    linear-gradient(90deg, transparent 0 22px, rgba(200, 40, 40, 0.35) 22px 23px, transparent 23px),
+    linear-gradient(180deg, var(--mj-papier), var(--mj-papier-2));
+  border-radius: 3px;
+  box-shadow: var(--ombre, 0 6px 18px rgba(0, 0, 0, 0.55));
+  transform: rotate(-0.6deg);
+  font-family: var(--police-machine, 'Courier New', monospace);
+}
+.mj-fiche::before {
+  content: ''; position: absolute; left: 7px; top: 18px; bottom: 18px; width: 9px;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.55) 0 4px, transparent 5px) 0 0 / 9px 33.3% repeat-y;
+}
+.mj-nuit .mj-fiche { filter: brightness(0.88) sepia(0.15); }
+.mj-fiche-entete {
+  display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding-bottom: 4px; margin-bottom: 6px;
+  border-bottom: 2px solid var(--mj-encre);
+  font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;
+}
+.mj-fiche-num { color: var(--mj-tampon); font-weight: bold; }
+.mj-fiche-objet { font-size: 0.8rem; text-decoration: underline; margin-bottom: 6px; }
+.mj-fiche-question {
+  margin: 0; min-height: 3.6em;
+  font-size: 1.08rem; line-height: 1.45; font-weight: bold;
+  white-space: pre-wrap;
+}
+.mj-frappe::after { content: '▌'; animation: mj-pulse 0.6s steps(2) infinite; font-weight: normal; }
+.mj-fiche-indices { list-style: none; margin: 8px 0 0; padding: 0; }
+.mj-fiche-indices li {
+  margin-top: 4px; font-size: 0.9rem; line-height: 1.35;
+  color: #7a2a44;
+  font-family: var(--police-texte, Georgia, serif); font-style: italic;
+}
+.mj-fiche-indices b { font-style: normal; font-family: var(--police-machine, 'Courier New', monospace); }
+.mj-fiche-tampon {
+  position: absolute; right: 10px; top: 34px;
+  padding: 1px 6px;
+  border: 2px solid var(--mj-tampon); border-radius: 4px;
+  color: var(--mj-tampon);
+  font-size: 0.68rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.12em;
+  transform: rotate(8deg); opacity: 0.6;
+}
+.mj-enigme-form { display: flex; gap: 8px; scroll-margin: 80px; }
+.mj-champ {
+  flex: 1 1 auto; min-width: 0;
+  min-height: 50px;
+  padding: 8px 12px;
+  border-radius: var(--rayon, 6px);
+  border: 2px solid var(--bordure, rgba(232, 176, 74, 0.35));
+  background: var(--mj-papier);
+  color: var(--mj-encre);
+  font-family: var(--police-machine, 'Courier New', monospace);
+  font-size: 1.1rem; /* ≥ 16 px : pas de zoom automatique sur mobile */
+  -webkit-user-select: text; user-select: text;
+}
+.mj-champ:focus { outline: none; border-color: var(--accent, #e8b04a); box-shadow: 0 0 0 3px rgba(232, 176, 74, 0.35); }
+.mj-champ.mj-juste { border-color: var(--succes, #8fb86a); box-shadow: 0 0 0 3px rgba(143, 184, 106, 0.45); }
+.mj-btn-ginette { border-color: #e58fa8; color: #f3c3d0; }
+
+/* =====================================================================
+   DÉCHIFFRAGE
+   ===================================================================== */
+.mj-dec-bande {
+  padding: 10px 12px;
+  color: var(--mj-encre);
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--mj-papier), var(--mj-papier-2));
+  border-radius: 2px;
+  box-shadow: var(--ombre, 0 6px 18px rgba(0, 0, 0, 0.55));
+  clip-path: polygon(0 3%, 4% 0, 12% 2%, 25% 0, 40% 2%, 55% 0, 70% 2%, 85% 0, 96% 2%, 100% 0, 100% 97%, 94% 100%, 80% 98%, 62% 100%, 45% 98%, 30% 100%, 15% 98%, 3% 100%, 0 97%);
+}
+.mj-nuit .mj-dec-bande { filter: brightness(0.9); }
+.mj-dec-titre { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--mj-tampon); font-family: var(--police-machine, 'Courier New', monospace); }
+.mj-dec-titre-lecture { margin-top: 6px; color: #4a3a2a; }
+.mj-dec-texte {
+  margin: 2px 0 0;
+  font-family: var(--police-machine, 'Courier New', monospace);
+  font-weight: bold; letter-spacing: 0.08em; line-height: 1.35;
+  font-size: 0.98rem; word-break: break-word;
+}
+.mj-dec-chiffre { color: #3a2a1a; }
+.mj-dec-apercu { color: #1d3d6e; min-height: 2.7em; transition: color 0.3s; }
+.mj-dec-lisible { color: #2f6b2a; }
+.mj-dec-flair { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.mj-dec-flair .mj-etiquette { color: #4a3a2a; }
+.mj-dec-flair .mj-jauge { flex: 1; }
+.mj-dec-ligne { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.mj-dec-roue { width: min(54vw, 220px); aspect-ratio: 1; touch-action: none; cursor: grab; }
+.mj-dec-roue svg { width: 100%; height: 100%; filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.55)); }
+.mj-dec-valeur { font-size: 1.4rem; min-width: 1.6em; text-align: right; }
 
 /* =====================================================================
    mouvement réduit
