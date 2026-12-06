@@ -1,0 +1,91 @@
+# L'Œil de Bastille — construction de l'APK Android (jeu web hors ligne dans un WebView).
+# Ne publie rien : les APK sont seulement déposés en artefact du workflow.
+#
+# Signature de la release :
+#  - si les secrets OEIL_KEYSTORE_BASE64 (keystore .jks encodé en base64) et
+#    OEIL_KEYSTORE_PASSWORD (et éventuellement OEIL_KEY_ALIAS, OEIL_KEY_PASSWORD) existent,
+#    ils sont utilisés : les APK successifs peuvent alors se mettre à jour l'un l'autre ;
+#  - sinon une clé de test JETABLE est créée à chaque exécution (APK installable, mais
+#    il faudra désinstaller avant d'installer l'APK d'une autre exécution).
+name: "Jeu détective : APK Android"
+
+on:
+  push:
+    paths:
+      - "jeu-detective/**"
+      - ".github/workflows/jeu-detective-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jeu-detective-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Paquets SDK (platform 35, build-tools 35.0.0)
+        run: bash jeu-detective/scripts/installer-sdk-android.sh
+
+      - name: Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Playwright + Chromium (rasterisation des icônes)
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" playwright@1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+
+      - name: Clé de signature
+        env:
+          OEIL_KEYSTORE_BASE64: ${{ secrets.OEIL_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$OEIL_KEYSTORE_BASE64" ]; then
+            echo "$OEIL_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/oeil-bastille.jks"
+            echo "OEIL_KEYSTORE=$RUNNER_TEMP/oeil-bastille.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Pas de secret OEIL_KEYSTORE_BASE64 : signature avec une clé de test jetable."
+            echo "OEIL_KEYSTORE=$RUNNER_TEMP/cle-jetable.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Construction des APK
+        env:
+          OEIL_KEYSTORE_PASSWORD: ${{ secrets.OEIL_KEYSTORE_PASSWORD }}
+          OEIL_KEY_ALIAS: ${{ secrets.OEIL_KEY_ALIAS }}
+          OEIL_KEY_PASSWORD: ${{ secrets.OEIL_KEY_PASSWORD }}
+        run: |
+          # Secrets absents = chaînes vides : on les retire pour garder les valeurs par défaut du script.
+          for v in OEIL_KEYSTORE_PASSWORD OEIL_KEY_ALIAS OEIL_KEY_PASSWORD; do
+            [ -n "${!v}" ] || unset "$v"
+          done
+          VERIFIER_STRICT=1 bash jeu-detective/scripts/build-apk.sh
+
+      - name: Artefact APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: oeil-de-bastille-apk-${{ github.run_number }}
+          path: |
+            jeu-detective/dist/*.apk
+            jeu-detective/dist/apercu-webview.png
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,15 @@
+# APK produits par scripts/build-apk.sh
+dist/
+
+# Android / Gradle (fichiers générés ou propres à la machine)
+build/
+.gradle/
+.kotlin/
+local.properties
+*.jks
+*.keystore
+captures/
+.idea/
+*.iml
+.cxx/
+.externalNativeBuild/

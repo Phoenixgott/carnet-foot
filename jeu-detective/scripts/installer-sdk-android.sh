@@ -56,7 +56,8 @@ fi
 export ANDROID_HOME ANDROID_SDK_ROOT="$ANDROID_HOME"
 
 echo "==> Acceptation des licences"
-yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
+# (sous-shell sans pipefail : « yes » se termine par SIGPIPE, ce n'est pas une erreur)
+( set +o pipefail; yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses > /dev/null ) || true
 
 MANQUANTS=()
 for p in "${PAQUETS[@]}"; do
@@ -70,7 +71,10 @@ done
 
 if [ "${#MANQUANTS[@]}" -gt 0 ]; then
   echo "==> Installation : ${MANQUANTS[*]}"
-  yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${MANQUANTS[@]}"
+  ( set +o pipefail; yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${MANQUANTS[@]}" > /dev/null )
+  for p in "${MANQUANTS[@]}"; do
+    [ -d "$ANDROID_HOME/${p//;//}" ] || { echo "ERREUR : $p non installé"; exit 1; }
+  done
 fi
 
 echo "==> Terminé. Paquets installés :"

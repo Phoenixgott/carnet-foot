@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thème de l'écran de démarrage (API SplashScreen d'androidx, rétroportée jusqu'à API 24). -->
+    <style name="Theme.Oeil.Demarrage" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/noir</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
+        <item name="postSplashScreenTheme">@style/Theme.Oeil</item>
+    </style>
+
+    <!-- Thème du jeu : plein écran noir, sans barre d'action. -->
+    <style name="Theme.Oeil" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/noir</item>
+        <item name="android:colorBackground">@color/noir</item>
+        <item name="android:statusBarColor">@color/noir</item>
+        <item name="android:navigationBarColor">@color/noir</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+</resources>
