@@ -1,0 +1,273 @@
+/* =====================================================================
+   L'Œil de Bastille — thème visuel « polar 70s »
+   Direction artistique : variables, ambiance (jour / nuit) et classes
+   utilitaires. Aucune mise en page ici (c'est le rôle de base.css).
+   Aucune ressource externe : polices système, grain en SVG data URI.
+   ===================================================================== */
+
+:root {
+  /* ---- Polices (piles système, aucune police téléchargée) ---- */
+  --police-titre: 'Playfair Display', 'Didot', 'Bodoni MT', Georgia, 'Times New Roman', serif;
+  --police-texte: Georgia, 'Charter', 'Bitstream Charter', 'Noto Serif', 'DejaVu Serif', 'Times New Roman', serif;
+  --police-machine: 'Courier New', Courier, 'Nimbus Mono PS', 'Liberation Mono', monospace;
+
+  /* ---- Palette commune (constantes de la DA) ---- */
+  --encre: #1b120c;          /* noir d'imprimerie */
+  --papier: #efe2c4;         /* papier jauni */
+  --papier-2: #e2d0a8;
+  --ambre: #e8b04a;          /* or ambré / réverbère */
+  --cafe: #4a2e1d;
+  --sepia: #8a5a3b;
+  --rouge-tampon: #b3261e;
+  --neon-rouge: #ff3d5a;
+  --neon-rose: #ff6fb7;
+  --bleu-nuit: #0c1330;
+
+  /* ---- Variables du contrat (§8) — valeurs « jour » par défaut ---- */
+  --fond: #2b1b12;
+  --fond-2: #3d281b;
+  --texte: #f3e6c8;
+  --texte-doux: #c9b18c;
+  --accent: #e8b04a;
+  --accent-2: #e2483d;
+  --danger: #d9412f;
+  --succes: #8fb86a;
+  --ombre: 0 6px 18px rgba(20, 10, 4, 0.55), 0 1px 0 rgba(255, 230, 180, 0.06) inset;
+  --rayon: 6px;
+
+  /* ---- Extras facultatifs (utilisables par base.css / minijeux.css) ---- */
+  --bordure: rgba(232, 176, 74, 0.35);
+  --surface: rgba(255, 236, 200, 0.06);
+  --surface-forte: rgba(255, 236, 200, 0.12);
+  --lueur: 0 0 12px rgba(232, 176, 74, 0.45);
+  --transition-moment: 900ms;
+  --vignette: rgba(10, 5, 2, 0.6);
+
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------------
+   JOUR : sépia chaud, papier jauni, ambre, café crème
+   --------------------------------------------------------------------- */
+body.moment-jour {
+  --fond: #2e1d13;
+  --fond-2: #47301f;
+  --texte: #f5e8cb;
+  --texte-doux: #cdb48e;
+  --accent: #e8b04a;
+  --accent-2: #e2483d;
+  --danger: #d9412f;
+  --succes: #93bd6c;
+  --ombre: 0 6px 18px rgba(25, 12, 4, 0.55), 0 1px 0 rgba(255, 230, 180, 0.07) inset;
+  --bordure: rgba(232, 176, 74, 0.38);
+  --surface: rgba(255, 236, 200, 0.07);
+  --surface-forte: rgba(255, 236, 200, 0.13);
+  --lueur: 0 0 12px rgba(232, 176, 74, 0.45);
+  --vignette: rgba(18, 8, 2, 0.62);
+
+  background-color: var(--fond);
+  background-image:
+    radial-gradient(ellipse 120% 70% at 50% -10%, rgba(240, 180, 90, 0.22), transparent 60%),
+    radial-gradient(ellipse 90% 60% at 100% 110%, rgba(120, 60, 25, 0.35), transparent 70%),
+    linear-gradient(180deg, #3a2618 0%, #2e1d13 45%, #24170f 100%);
+  background-attachment: fixed;
+  color: var(--texte);
+}
+
+/* ---------------------------------------------------------------------
+   NUIT : bleu nuit profond, néon rouge/rose de Pigalle, réverbères ambrés
+   --------------------------------------------------------------------- */
+body.moment-nuit {
+  --fond: #0b1028;
+  --fond-2: #161d3d;
+  --texte: #e6e9f5;
+  --texte-doux: #9aa3c7;
+  --accent: #f0b54e;
+  --accent-2: #ff3d6e;
+  --danger: #ff4b55;
+  --succes: #6fd6a8;
+  --ombre: 0 8px 22px rgba(0, 0, 8, 0.7), 0 0 0 1px rgba(255, 61, 110, 0.06);
+  --bordure: rgba(255, 111, 183, 0.32);
+  --surface: rgba(160, 180, 255, 0.06);
+  --surface-forte: rgba(160, 180, 255, 0.12);
+  --lueur: 0 0 14px rgba(255, 61, 110, 0.55);
+  --vignette: rgba(0, 0, 10, 0.72);
+
+  background-color: var(--fond);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -5%, rgba(255, 61, 110, 0.18), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 95% 0%, rgba(240, 181, 78, 0.12), transparent 60%),
+    linear-gradient(180deg, #121a3a 0%, #0b1028 50%, #070a1b 100%);
+  background-attachment: fixed;
+  color: var(--texte);
+}
+
+body.moment-jour,
+body.moment-nuit {
+  transition: background-color var(--transition-moment) ease, color var(--transition-moment) ease;
+}
+
+/* ---------------------------------------------------------------------
+   Effets globaux : grain de film + vignettage (un seul calque, sans clic)
+   --------------------------------------------------------------------- */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 85% 75% at 50% 45%, transparent 55%, var(--vignette) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 1.4 -0.45'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 160px 160px;
+  opacity: 1;
+  animation: oeb-grain 0.9s steps(4) infinite;
+}
+
+/* Le grain se « déplace » par à-coups, comme une pellicule */
+@keyframes oeb-grain {
+  0%   { background-position: 0 0, 0 0; }
+  25%  { background-position: 0 0, -37px 21px; }
+  50%  { background-position: 0 0, 53px -44px; }
+  75%  { background-position: 0 0, -18px -61px; }
+  100% { background-position: 0 0, 0 0; }
+}
+
+
+/* Sélection de texte aux couleurs de la DA */
+::selection { background: var(--accent); color: var(--encre); }
+
+/* ---------------------------------------------------------------------
+   Illustrations SVG (générées par js/art/illustrations.js)
+   --------------------------------------------------------------------- */
+.oeb-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+.oeb-art text { font-family: var(--police-titre); }
+
+/* ---------------------------------------------------------------------
+   .neon — enseigne lumineuse qui grésille un peu (texte ou bordure)
+   --------------------------------------------------------------------- */
+.neon {
+  color: #fff3f6;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 6px var(--neon-rouge),
+    0 0 14px var(--neon-rouge),
+    0 0 28px rgba(255, 61, 90, 0.7);
+  animation: oeb-neon 6s linear infinite;
+}
+.neon.neon-rose {
+  text-shadow: 0 0 2px #fff, 0 0 6px var(--neon-rose), 0 0 14px var(--neon-rose), 0 0 28px rgba(255, 111, 183, 0.7);
+}
+.neon.neon-ambre {
+  text-shadow: 0 0 2px #fff, 0 0 6px var(--ambre), 0 0 14px var(--ambre), 0 0 28px rgba(232, 176, 74, 0.7);
+}
+body.moment-jour .neon {
+  /* en plein jour le néon est presque éteint : tube rosé, lueur discrète */
+  color: #ffd9de;
+  text-shadow: 0 0 3px rgba(255, 61, 90, 0.7), 0 0 10px rgba(255, 61, 90, 0.35);
+}
+
+@keyframes oeb-neon {
+  0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+  20%, 24%, 55% { opacity: 0.55; }
+  23% { opacity: 0.85; }
+}
+
+/* ---------------------------------------------------------------------
+   .papier — fiche dactylographiée (rapport, carnet, coupure)
+   --------------------------------------------------------------------- */
+.papier {
+  position: relative;
+  color: var(--encre);
+  background-color: var(--papier);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0) 30%),
+    repeating-linear-gradient(180deg, transparent 0, transparent 23px, rgba(90, 110, 160, 0.16) 23px, rgba(90, 110, 160, 0.16) 24px),
+    radial-gradient(ellipse at 85% 15%, rgba(150, 100, 40, 0.18), transparent 45%),
+    radial-gradient(circle at 12% 88%, rgba(130, 80, 30, 0.16), transparent 30%);
+  font-family: var(--police-machine);
+  line-height: 24px;
+  border-radius: 2px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.4) inset,
+    0 10px 22px rgba(0, 0, 0, 0.45),
+    0 2px 4px rgba(0, 0, 0, 0.3);
+}
+.papier::before {
+  /* marge rouge de la fiche */
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 28px;
+  width: 1px;
+  background: rgba(179, 38, 30, 0.35);
+  pointer-events: none;
+}
+.papier a { color: var(--rouge-tampon); }
+body.moment-nuit .papier {
+  background-color: #e4d6b6;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset, 0 12px 26px rgba(0, 0, 10, 0.65);
+}
+
+/* ---------------------------------------------------------------------
+   .tampon — tampon encreur rouge « CONFIDENTIEL » (inclinable)
+   Utilisation : <span class="tampon">Confidentiel</span>
+   --------------------------------------------------------------------- */
+.tampon {
+  display: inline-block;
+  padding: 0.15em 0.55em;
+  font-family: var(--police-machine);
+  font-weight: bold;
+  font-size: 1.1em;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--rouge-tampon);
+  border: 3px double var(--rouge-tampon);
+  border-radius: 4px;
+  transform: rotate(-7deg);
+  opacity: 0.85;
+  mix-blend-mode: multiply;
+  /* encre irrégulière */
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='t'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.7'/%3E%3C/filter%3E%3Crect width='120' height='60' filter='url(%23t)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='t'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.7'/%3E%3C/filter%3E%3Crect width='120' height='60' filter='url(%23t)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 120px 60px;
+  mask-size: 120px 60px;
+}
+.tampon:empty::before { content: 'Confidentiel'; }
+.tampon.tampon-vert { color: #2f6b3a; border-color: #2f6b3a; }
+.tampon.tampon-pose { animation: oeb-tampon 380ms cubic-bezier(.2, 1.6, .4, 1) both; }
+body.moment-nuit .tampon { mix-blend-mode: normal; color: #e0443a; border-color: #e0443a; }
+
+@keyframes oeb-tampon {
+  0%   { transform: rotate(-7deg) scale(2.2); opacity: 0; }
+  60%  { transform: rotate(-7deg) scale(0.94); opacity: 0.95; }
+  100% { transform: rotate(-7deg) scale(1); opacity: 0.85; }
+}
+
+/* ---------------------------------------------------------------------
+   Petites classes d'ambiance supplémentaires (facultatives)
+   --------------------------------------------------------------------- */
+.machine { font-family: var(--police-machine); letter-spacing: 0.02em; }
+.titre-noir {
+  font-family: var(--police-titre);
+  font-style: italic;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+.fondu-moment { animation: oeb-fondu var(--transition-moment) ease both; }
+@keyframes oeb-fondu { from { opacity: 0; filter: brightness(0.4); } to { opacity: 1; filter: none; } }
+
+/* ---------------------------------------------------------------------
+   Accessibilité : on coupe toutes les animations d'ambiance
+   --------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  body::after { animation: none; }
+  .neon { animation: none; }
+  .tampon.tampon-pose { animation: none; }
+  .fondu-moment { animation: none; }
+  body.moment-jour, body.moment-nuit { transition: none; }
+}
