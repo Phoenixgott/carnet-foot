@@ -180,3 +180,17 @@ Ids inconnus = ignorés sans erreur. Musique synthétisée façon jazz feutré /
 `--danger`, `--succes`, `--police-titre`, `--police-texte`, `--police-machine` (machine à écrire),
 `--ombre`, `--rayon`. Le `<body>` reçoit la classe `moment-jour` ou `moment-nuit` : `theme.css`
 redéfinit les variables pour chacune. `base.css` et `minijeux.css` n'utilisent que ces variables.
+
+## 9. Ajouts au contrat (après intégration)
+
+- Mini-jeu : `indicesInternes: true` dans la définition → le moteur n'affiche pas son propre
+  bouton « Indice » (utilisé par `enigme` et `coffre`). `api.terminer` est appelé ~1,7 s après
+  le tampon de fin ; `nettoyer` avant ce délai annule l'appel.
+- Choix : `raison: '...'` remplace l'explication automatique d'un choix verrouillé.
+- Personnage : `description` affichée dans l'onglet Personnages du carnet.
+- `NOIR.art.decor(id, moment)` accepte le moment ; `NOIR.audio.musiqueCourante()`.
+- `NOIR.retour()` → `true` si consommé, `false` sur l'écran titre (l'Android quitte alors).
+- `NOIR.sauvegarder()` appelé par Android dans `onPause` ; événements `noir-pause` / `noir-reprise`.
+- Tests : `body[data-ecran]`, `body[data-pret="oui"]`, attributs `data-test` partout ;
+  `NOIR.moteur.jeu` expose `etat()`, `allerA(id)`, `terminerMinijeu(bool)`, `lancerChapitre(id)`…
+- localStorage : `oeil-bastille-v1`, `oeil-bastille-v1-options`, `oeil-bastille-v1-progression`.
