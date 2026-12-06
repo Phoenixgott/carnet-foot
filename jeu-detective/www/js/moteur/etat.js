@@ -195,11 +195,17 @@
 
   /* ---------- interpolation ---------- */
 
+  // Typographie française : espace insécable avant ! ? : ; » et après «
+  // (évite qu'un « ! » se retrouve seul en début de ligne sur mobile).
+  function typographie(t) {
+    return t.replace(/ ([!?:;\u00bb])/g, '\u00a0$1').replace(/\u00ab /g, '\u00ab\u00a0');
+  }
+
   // Remplace {argent}, {reputation}, {fatigue} (ou toute variable) par sa valeur.
   // Les accolades inconnues sont laissées telles quelles.
   function interpoler(texte, etat) {
     if (texte === null || texte === undefined) return '';
-    return String(texte).replace(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g, function (tout, nom) {
+    return typographie(String(texte)).replace(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g, function (tout, nom) {
       if (etat && etat.vars && typeof etat.vars[nom] === 'number') return String(etat.vars[nom]);
       return tout;
     });

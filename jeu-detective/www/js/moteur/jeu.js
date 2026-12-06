@@ -296,8 +296,12 @@
         notifierEffets(res);
         if (res.sauvegarde) creerPoint(false);
       }
-      // petit délai pour laisser voir la fiche choisie
-      setTimeout(function () { allerA(c.vers); }, R.delai(180));
+      // petit délai pour laisser voir la fiche choisie (annulé si on a
+      // quitté la scène entre-temps, par exemple via la pause → menu)
+      var depuis = J.etat.scene, etatAuClic = J.etat;
+      setTimeout(function () {
+        if (J.enJeu && J.etat === etatAuClic && J.etat.scene === depuis && !J.session) allerA(c.vers);
+      }, R.delai(180));
     } catch (e) {
       R.signalerErreur(e);
     }
@@ -331,7 +335,9 @@
       var zone = el('div', { class: 'minijeu-zone', test: 'minijeu-zone' });
       var indicesBox = el('div', { class: 'minijeu-indices', test: 'minijeu-indices' });
       var resultat = el('div', { class: 'minijeu-resultat', test: 'minijeu-resultat' });
-      var indices = (params.indices && params.indices.length) ? params.indices : null;
+      // Bouton « Indice » du moteur, sauf si le mini-jeu gère lui-même ses indices
+      // (il le signale avec `indicesInternes: true` dans sa définition).
+      var indices = (params.indices && params.indices.length && !(def && def.indicesInternes)) ? params.indices : null;
       var boutonAide = null;
       if (indices) {
         boutonAide = el('button', { class: 'bouton bouton-petit bouton-aide', type: 'button', test: 'minijeu-aide' }, [R.icone('ampoule'), el('span', { texte: 'Indice' })]);

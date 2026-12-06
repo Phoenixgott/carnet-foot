@@ -499,7 +499,14 @@
 
     var machine = new Machine(items, o.vitesse, function () {
       racine.classList.add('texte-fini');
-      construireSortie(sortie, o);
+      try {
+        construireSortie(sortie, o);
+      } catch (e) {
+        // jamais bloqué : on propose au moins de revenir au menu
+        R.signalerErreur(e);
+        vider(sortie);
+        sortie.appendChild(boutonPrincipal('Retour au menu', 'menu-secours', o.rappels.menu));
+      }
       sortie.classList.add('visible');
       // on fait apparaître la sortie sans faire sauter la lecture
       setTimeout(function () { suivreElement(sortie, true); }, 60);

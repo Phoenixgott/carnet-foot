@@ -62,14 +62,14 @@ button:disabled { cursor: default; }
 
 #app {
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   overflow: hidden;
 }
 
-.couche-ecrans { position: absolute; inset: 0; }
-.couche-minijeu { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+.couche-ecrans { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.couche-minijeu { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; pointer-events: none; }
 .couche-minijeu > * { pointer-events: auto; }
-.couche-modales { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.couche-modales { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; pointer-events: none; }
 .couche-modales > * { pointer-events: auto; }
 .couche-toasts {
   position: absolute;
@@ -88,7 +88,7 @@ button:disabled { cursor: default; }
 /* Un écran occupe tout l'espace ; fondu enchaîné entre deux écrans */
 .ecran {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   display: flex;
   flex-direction: column;
   opacity: 1;
@@ -169,10 +169,10 @@ button:disabled { cursor: default; }
 }
 
 /* Pluie : trois calques de gouttes (SVG en data URI) qui défilent */
-.pluie { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.pluie { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; overflow: hidden; }
 .pluie-couche {
   position: absolute;
-  inset: -10% -10% 0 -10%;
+  top: -10%; right: -10%; bottom: 0; left: -10%;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' stroke='%23c8d2ff' stroke-linecap='round'%3E%3Cg stroke-width='1'%3E%3Cpath d='M12 8l-3 16'/%3E%3Cpath d='M58 40l-3 16'/%3E%3Cpath d='M104 4l-3 16'/%3E%3Cpath d='M150 62l-3 16'/%3E%3Cpath d='M30 96l-3 16'/%3E%3Cpath d='M84 120l-3 16'/%3E%3Cpath d='M128 140l-3 16'/%3E%3Cpath d='M170 110l-3 16'/%3E%3Cpath d='M44 156l-3 16'/%3E%3Cpath d='M96 70l-3 16'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 180px 180px;
   opacity: 0.22;
@@ -740,13 +740,13 @@ button:disabled { cursor: default; }
 .bouton-principal .icone .picto { width: 18px; height: 18px; }
 
 /* Secousse (choix verrouillé, chapitre fermé) */
-.secoue { animation: secoue 0.4s ease; }
+.secoue { position: relative; animation: secoue 0.4s ease; }
 @keyframes secoue {
-  0%, 100% { translate: 0 0; }
-  20% { translate: -6px 0; }
-  40% { translate: 6px 0; }
-  60% { translate: -4px 0; }
-  80% { translate: 3px 0; }
+  0%, 100% { left: 0; }
+  20% { left: -6px; }
+  40% { left: 6px; }
+  60% { left: -4px; }
+  80% { left: 3px; }
 }
 
 /* =====================================================================
@@ -754,7 +754,7 @@ button:disabled { cursor: default; }
    ===================================================================== */
 .minijeu-ecran {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   display: flex;
   flex-direction: column;
   background-color: var(--fond, #0b1028);
@@ -815,7 +815,7 @@ button:disabled { cursor: default; }
 }
 .minijeu-resultat {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   z-index: 5;
   display: flex;
   align-items: center;
@@ -857,7 +857,7 @@ button:disabled { cursor: default; }
    ===================================================================== */
 .modale-fond {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1227,7 +1227,7 @@ button:disabled { cursor: default; }
 .ecran-chargement,
 .ecran-secours {
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
