@@ -239,6 +239,7 @@
       roue.setAttribute('data-test', 'dechiffrage-roue');
       roue.innerHTML = dessinerRoue();
       var disque = roue.querySelector('.mj-dec-disque');
+      var centre = roue.querySelector('.mj-dec-centre');
       ligne.appendChild(moins); ligne.appendChild(roue); ligne.appendChild(plus);
       R.appendChild(ligne);
 
@@ -276,6 +277,7 @@
         for (var i = 0; i < essaisMax; i++) h += '<i class="mj-point' + (i < erreurs ? ' mj-point-perdu' : ' mj-point-ok') + '"></i>';
         pts.innerHTML = h;
         vDec.textContent = String(k);
+        centre.textContent = String(k);
         R.setAttribute('data-decalage', String(k));
         R.setAttribute('data-erreurs', String(erreurs));
         var lu = decaler(chiffre, -k);
@@ -397,11 +399,11 @@
       s += '<text x="' + x.toFixed(1) + '" y="' + (y + 4.5).toFixed(1) + '" text-anchor="middle" font-family="Courier New, monospace" font-weight="bold" font-size="12.5" fill="#f0c86a" transform="rotate(' + a.toFixed(1) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')">' + String.fromCharCode(65 + i) + '</text>';
       s += '<line x1="' + (100 + Math.sin((a + pas / 2) * Math.PI / 180) * 75).toFixed(1) + '" y1="' + (100 - Math.cos((a + pas / 2) * Math.PI / 180) * 75).toFixed(1) + '" x2="' + (100 + Math.sin((a + pas / 2) * Math.PI / 180) * 54).toFixed(1) + '" y2="' + (100 - Math.cos((a + pas / 2) * Math.PI / 180) * 54).toFixed(1) + '" stroke="#5a3e22" stroke-width=".8"/>';
     }
-    s += '<circle cx="100" cy="100" r="52" fill="#3a271b" stroke="#c99a3e" stroke-width="1"/>';
-    s += '<path d="M100 56 L104 66 L96 66 Z" fill="#e2483d"/>';
-    s += '<text x="100" y="96" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="10" fill="#c9b18c">chiffré</text>';
-    s += '<text x="100" y="112" text-anchor="middle" font-family="Georgia, serif" font-size="9" fill="#8a6a4a">↑ clair dehors ↑</text>';
     s += '</g>';
+    s += '<circle cx="100" cy="100" r="52" fill="#3a271b" stroke="#c99a3e" stroke-width="1"/>';
+    s += '<text x="100" y="80" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="10" fill="#c9b18c">décalage</text>';
+    s += '<text class="mj-dec-centre" x="100" y="118" text-anchor="middle" font-family="Courier New, monospace" font-weight="bold" font-size="38" fill="#f0c86a">0</text>';
+    s += '<text x="100" y="136" text-anchor="middle" font-family="Georgia, serif" font-size="8.5" fill="#8a6a4a">dedans : codé · dehors : clair</text>';
     s += '<path d="M100 0 L106 9 L94 9 Z" fill="#e2483d"/>';
     s += '<rect x="91" y="2" width="18" height="56" rx="4" fill="rgba(232,176,74,.18)" stroke="#e8b04a" stroke-width="1.5"/>';
     s += '</svg>';
