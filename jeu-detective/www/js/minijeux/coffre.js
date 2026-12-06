@@ -164,6 +164,7 @@
 
   NOIR.minijeux.enregistrer('coffre', {
     titre: 'Le coffre-fort',
+    indicesInternes: true,
     consigne: 'Tourne la molette pour composer 4 chiffres, puis essaie. Voyant vert : bon chiffre bien placé. Voyant ambre : bon chiffre mal placé.',
     demarrer: function (conteneur, params, api) {
       params = params || {};
@@ -176,7 +177,7 @@
       }
       var essaisMax = O.entier(O.entier(params.essais, 8, 1, 20) + [0, 2, 0, -2][d], 8, 3, 15);
       var indices = Array.isArray(params.indices) ? params.indices.filter(function (x) { return typeof x === 'string' && x.trim(); }) : [];
-      var chiffres = [0, 0, 0, 0], sel = 0, essais = 0, indicesVus = 0, occupe = false;
+      var chiffres = [0, 0, 0, 0], sel = 0, essais = 0, indicesVus = 0, indicesDemandes = 0, occupe = false;
 
       var R = S.racine;
       // HUD
@@ -230,6 +231,12 @@
       var actions = O.el('div', 'mj-actions');
       var essayer = O.bouton('mj-btn-principal mj-btn-large', 'Essayer', 'coffre-essayer');
       actions.appendChild(essayer);
+      var btnIndice = null;
+      if (indices.length) {
+        btnIndice = O.bouton('mj-btn-discret mj-btn-ginette', 'Indice', 'coffre-indice');
+        btnIndice.setAttribute('aria-label', 'Révéler un indice');
+        actions.appendChild(btnIndice);
+      }
       R.appendChild(actions);
 
       var histo = O.el('ol', 'mj-cof-historique');
@@ -314,6 +321,20 @@
         else if (e.key === 'Enter' && tag !== 'BUTTON') { e.preventDefault(); tenter(); }
       });
 
+      function montrerIndice() {
+        if (indicesVus >= indices.length) return;
+        indicesVus++;
+        note.hidden = false;
+        note.innerHTML = '';
+        note.appendChild(O.el('strong', null, 'Pense-bête'));
+        for (var j = 0; j < indicesVus; j++) note.appendChild(O.el('p', null, indices[j]));
+        R.setAttribute('data-indices', String(indicesVus));
+        S.son('indice');
+        S.effet(note, 'mj-apparait', 400);
+        if (btnIndice && indicesVus >= indices.length) btnIndice.disabled = true;
+      }
+      if (btnIndice) S.ecouter(btnIndice, 'click', function () { if (S.actif()) { montrerIndice(); indicesDemandes++; } });
+
       function evaluer(prop) {
         var bien = 0, mal = 0, restC = {}, restP = {};
         for (var i = 0; i < 4; i++) {
@@ -360,7 +381,7 @@
             msg.textContent = 'Clac-clac-clonk. Le coffre s’ouvre !';
             porte.classList.add('mj-cof-ouvert');
             S.son('porte');
-            S.finir(true, { titre: 'Ouvert !', texte: 'Combinaison ' + code + '.', score: (essaisMax - essais + 1) * 10 });
+            S.finir(true, { titre: 'Ouvert\u00a0!', texte: 'Combinaison ' + code + '.', score: Math.max(10, (essaisMax - essais + 1) * 10 - indicesDemandes * 5) });
             return;
           }
           if (essais >= essaisMax) {
@@ -372,16 +393,8 @@
           msg.className = 'mj-message';
           msg.textContent = r.bien + r.mal === 0 ? 'Aucun de ces chiffres. Ça élimine, au moins.' : O.choisir(RATES);
           S.vibrer(30);
-          // indices révélés après quelques ratés
-          if (indicesVus < indices.length && essais >= 2 + indicesVus * 2) {
-            indicesVus++;
-            note.hidden = false;
-            note.innerHTML = '';
-            note.appendChild(O.el('strong', null, 'Pense-bête'));
-            for (var j = 0; j < indicesVus; j++) note.appendChild(O.el('p', null, indices[j]));
-            S.son('indice');
-            S.effet(note, 'mj-apparait', 400);
-          }
+          // indices révélés automatiquement après quelques ratés
+          if (indicesVus < indices.length && essais >= 2 + indicesVus * 2) montrerIndice();
           choisirSlot(0);
         });
       }

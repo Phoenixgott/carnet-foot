@@ -198,11 +198,10 @@
       var rep = {};
       Object.keys(repliques).forEach(function (k) { var c = cleApproche(k); if (c) rep[c] = repliques[k]; });
       var patience = 100, nervosite = [0, 10, 0, 0][d], tour = 0, derniere = '', ratesDeSuite = 0, occupe = false;
-      var multFaible = [0, 1.2, 1, 0.82][d];
+      var multFaible = [0, 1.2, 1, 0.85][d];
+      var derniereReplique = '';
 
       var R = S.racine;
-      R.setAttribute('data-faible', ''); // jamais révélé, mais attribut prêt pour le débogage du moteur
-      R.removeAttribute('data-faible');
 
       // HUD
       var hud = O.el('div', 'mj-int-jauges');
@@ -232,7 +231,10 @@
       var lampe = O.el('div', 'mj-int-lampe');
       salle.appendChild(lampe);
       var cadre = O.el('div', 'mj-int-portrait');
-      var svgP = O.art('portrait', O.texte(params.suspectId, '') || O.normaliser(nom).replace(/ /g, '_'));
+      // portrait : suspectId, sinon déduit du nom (« Raymond la Rotative » → raymond)
+      var candidats = [O.texte(params.suspectId, ''), O.normaliser(nom).replace(/ /g, '_')].concat(O.normaliser(nom).split(' '));
+      var svgP = '';
+      for (var c = 0; c < candidats.length && !svgP; c++) if (candidats[c] && candidats[c].length > 2) svgP = O.art('portrait', candidats[c]);
       cadre.innerHTML = svgP || silhouette();
       var gouttes = O.el('div', 'mj-int-gouttes');
       for (var g = 0; g < 5; g++) { var go = O.el('i', 'mj-int-goutte'); go.style.left = (18 + g * 15) + '%'; go.style.animationDelay = (g * 0.37) + 's'; gouttes.appendChild(go); }
@@ -294,7 +296,7 @@
         var repetition = a === derniere;
         if (a === faible) {
           touche = true;
-          dn = O.hasard(26, 36) * multFaible; dp = -6;
+          dn = O.hasard(30, 40) * multFaible; dp = -6;
           info = 'Touché ! Il a avalé sa salive de travers.';
         } else if (a === 'gentil') {
           dn = O.hasard(-6, 4); dp = 8;
@@ -314,7 +316,9 @@
         derniere = a;
         ratesDeSuite = touche ? 0 : ratesDeSuite + 1;
         S.apres(S.reduit ? 50 : 480, function () {
-          var r = texteRep(rep[a]) || (touche ? O.choisir(TOUCHE) : O.choisir(NEUTRE[a]));
+          var r = texteRep(rep[a]);
+          if (!r || r === derniereReplique) r = touche ? O.choisir(TOUCHE) : O.choisir(NEUTRE[a]);
+          derniereReplique = r;
           bulleS.textContent = '« ' + r.replace(/^[«"\s]+|[»"\s]+$/g, '') + ' »';
           nervosite += dn; patience += dp;
           maj();

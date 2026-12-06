@@ -175,6 +175,7 @@
 
   NOIR.minijeux.enregistrer('enigme', {
     titre: 'Énigme',
+    indicesInternes: true,
     consigne: 'Lis la fiche, tape ta réponse. Ginette peut t’aider, mais elle tient les comptes.',
     demarrer: function (conteneur, params, api) {
       params = params || {};
@@ -190,6 +191,7 @@
         reps = DEFAUT.reponses.map(O.normaliser);
         indices = DEFAUT.indices.slice();
       }
+      question = question.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
       var essaisMax = O.entier(O.entier(params.essais, 3, 1, 6) + (d === 1 ? 1 : 0), 3, 1, 7);
       var erreurs = 0, indicesDonnes = 0;
       var auto = indicesAuto(reps[0]);

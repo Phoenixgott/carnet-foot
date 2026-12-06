@@ -252,8 +252,8 @@
         var form = O.el('form', 'mj-enigme-form');
         form.setAttribute('autocomplete', 'off'); form.setAttribute('novalidate', '');
         champ = O.el('input', 'mj-champ');
-        champ.type = 'text'; champ.placeholder = 'Le mot-clé…';
-        champ.setAttribute('aria-label', 'Mot-clé du message');
+        champ.type = 'text'; champ.placeholder = 'Ta réponse…';
+        champ.setAttribute('aria-label', 'Réponse cachée dans le message');
         champ.setAttribute('data-test', 'dechiffrage-champ');
         champ.setAttribute('autocapitalize', 'off'); champ.setAttribute('autocorrect', 'off');
         champ.setAttribute('spellcheck', 'false'); champ.setAttribute('enterkeyhint', 'done');
@@ -298,7 +298,7 @@
         var ok;
         if (repN) {
           var v = O.normaliser(champ.value);
-          if (!v) { msg.className = 'mj-message'; msg.textContent = 'Tape le mot-clé caché dans le message.'; return; }
+          if (!v) { msg.className = 'mj-message'; msg.textContent = 'Déchiffre, puis tape ce que le message t’apprend.'; return; }
           var art = /^(le|la|les|l|un|une|des|du|de|d) /;
           ok = v === repN || v.replace(art, '') === repN.replace(art, '') || v.replace(/ /g, '') === repN.replace(/ /g, '');
         } else ok = k === dec;
