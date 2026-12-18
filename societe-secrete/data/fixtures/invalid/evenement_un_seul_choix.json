@@ -1,0 +1,2 @@
+{ "schemaVersion": 1, "id": "solo", "titre": { "brut": "Seul" }, "texte": { "brut": "Un seul choix." }, "poids": 1,
+  "choix": [{ "id": "ok", "texte": { "brut": "D'accord" }, "effets": [] }] }

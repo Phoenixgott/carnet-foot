@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "succes.schema.json",
+  "title": "Succès",
+  "type": "object",
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "nom": { "$ref": "common.schema.json#/$defs/libelle" },
+    "description": { "$ref": "common.schema.json#/$defs/libelle" },
+    "cache": { "type": "boolean" },
+    "conditions": { "$ref": "common.schema.json#/$defs/condition" },
+    "recompense": {
+      "oneOf": [
+        { "type": "object", "properties": { "type": { "const": "cosmetique" }, "id": { "$ref": "common.schema.json#/$defs/id" } }, "required": ["type", "id"], "additionalProperties": false },
+        { "type": "object", "properties": { "type": { "const": "sceau" }, "val": { "type": "integer", "minimum": 1, "maximum": 10 } }, "required": ["type", "val"], "additionalProperties": false }
+      ]
+    }
+  },
+  "required": ["schemaVersion", "id", "nom", "description", "conditions"],
+  "additionalProperties": false
+}

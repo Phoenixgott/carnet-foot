@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "common.schema.json",
+  "title": "Définitions communes",
+  "$defs": {
+    "schemaVersion": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "id": { "type": "string", "pattern": "^([a-z0-9_]{2,24}:)?[a-z0-9_]{2,48}$" },
+    "texte": { "type": "string", "minLength": 1, "maxLength": 600 },
+    "texteCourt": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "cleLoc": { "type": "string", "pattern": "^[a-z0-9_.]{3,96}$" },
+    "libelle": {
+      "description": "Clé de localisation (contenu de base) ou texte brut (contenu joueur).",
+      "oneOf": [
+        { "type": "object", "properties": { "cle": { "$ref": "#/$defs/cleLoc" } }, "required": ["cle"], "additionalProperties": false },
+        { "type": "object", "properties": { "brut": { "$ref": "#/$defs/texte" } }, "required": ["brut"], "additionalProperties": false }
+      ]
+    },
+    "nombre": { "type": "number", "minimum": -1e15, "maximum": 1e15 },
+    "pourcent": { "type": "number", "minimum": 0, "maximum": 1 },
+    "stat": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "ressource": { "enum": ["fonds", "influence", "exposition", "reputation", "renseignement", "savoir", "energie"] },
+    "departementId": { "enum": ["finances", "propagande", "securite", "renseignement", "rnd", "recrutement", "operations"] },
+    "statMembre": { "enum": ["discretion", "persuasion", "finance", "technique", "loyaute", "ambition"] },
+    "statPerso": { "enum": ["sante", "bonheur", "intelligence", "charisme", "energie"] },
+    "saison": { "enum": ["printemps", "ete", "automne", "hiver"] },
+    "couleur": { "type": "string", "pattern": "^[a-z0-9_]{2,32}$", "description": "Nom de token, jamais une valeur hexadécimale." },
+    "embleme": {
+      "type": "object",
+      "properties": {
+        "forme": { "type": "integer", "minimum": 0, "maximum": 11 },
+        "motif": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "symbole": { "type": "integer", "minimum": 0, "maximum": 39 },
+        "couleur1": { "$ref": "#/$defs/couleur" },
+        "couleur2": { "$ref": "#/$defs/couleur" }
+      },
+      "required": ["forme", "motif", "symbole", "couleur1", "couleur2"],
+      "additionalProperties": false
+    },
+    "cout": {
+      "type": "object",
+      "properties": { "fonds": { "type": "number", "minimum": 0, "maximum": 1e15 }, "influence": { "type": "number", "minimum": 0, "maximum": 1e300 }, "savoir": { "type": "integer", "minimum": 0, "maximum": 1000000 } },
+      "additionalProperties": false
+    },
+    "valeur": {
+      "oneOf": [
+        { "$ref": "#/$defs/nombre" },
+        { "type": "object", "properties": { "rand": { "type": "array", "items": { "$ref": "#/$defs/nombre" }, "minItems": 2, "maxItems": 2 } }, "required": ["rand"], "additionalProperties": false },
+        { "type": "object", "properties": { "pct": { "$ref": "#/$defs/variable" }, "val": { "type": "number", "minimum": -10, "maximum": 10 } }, "required": ["pct", "val"], "additionalProperties": false }
+      ]
+    },
+    "variable": {
+      "type": "string",
+      "pattern": "^(res\\.(fonds|influence|exposition|reputation|renseignement|savoir|energie)|perso\\.(sante|bonheur|intelligence|charisme|energie|age)|dept\\.[a-z]+\\.niveau|membres\\.nombre|membres\\.[a-z0-9_]{2,48}\\.nombre|flag\\.[a-z0-9_:]{2,73}|tech\\.[a-z0-9_:]{2,73}|jour|saison|rang|ascensions)$"
+    },
+    "condition": {
+      "oneOf": [
+        { "type": "object", "properties": { "all": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1, "maxItems": 16 } }, "required": ["all"], "additionalProperties": false },
+        { "type": "object", "properties": { "any": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1, "maxItems": 16 } }, "required": ["any"], "additionalProperties": false },
+        { "type": "object", "properties": { "not": { "$ref": "#/$defs/condition" } }, "required": ["not"], "additionalProperties": false },
+        {
+          "type": "object",
+          "properties": {
+            "var": { "$ref": "#/$defs/variable" },
+            "op": { "enum": ["==", "!=", "<", "<=", ">", ">=", "has"] },
+            "val": { "oneOf": [{ "$ref": "#/$defs/nombre" }, { "type": "boolean" }, { "type": "string", "maxLength": 73 }] }
+          },
+          "required": ["var", "op", "val"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "effet": {
+      "oneOf": [
+        { "type": "object", "properties": { "type": { "const": "res" }, "id": { "$ref": "#/$defs/ressource" }, "op": { "enum": ["add", "mul", "set"] }, "val": { "$ref": "#/$defs/valeur" } }, "required": ["type", "id", "op", "val"], "additionalProperties": false },
+        { "type": "object", "properties": { "type": { "const": "perso" }, "stat": { "$ref": "#/$defs/statPerso" }, "op": { "enum": ["add", "set"] }, "val": { "$ref": "#/$defs/valeur" } }, "required": ["type", "stat", "op", "val"], "additionalProperties": false },
+        { "type": "object", "properties": { "type": { "const": "membre" }, "cible": { "enum": ["aleatoire", "choisi", "tous"] }, "stat": { "$ref": "#/$defs/statMembre" }, "op": { "enum": ["add", "set"] }, "val": { "$ref": "#/$defs/valeur" } }, "required": ["type", "cible", "stat", "op", "val"], "additionalProperties": false },
+        { "type": "object", "properties": { "type": { "const": "flag" }, "id": { "$ref": "#/$defs/id" }, "val": { "type": "boolean" } }, "required": ["type", "id", "val"], "additionalProperties": false },
+        { "type": "object", "properties": { "type": { "const": "chaine" }, "evenement": { "$ref": "#/$defs/id" }, "delai": { "type": "integer", "minimum": 1, "maximum": 120 } }, "required": ["type", "evenement", "delai"], "additionalProperties": false },
+        { "type": "object", "properties": { "type": { "const": "debloque" }, "cible": { "enum": ["succes", "tech", "complot"] }, "id": { "$ref": "#/$defs/id" } }, "required": ["type", "cible", "id"], "additionalProperties": false },
+        { "type": "object", "properties": { "type": { "const": "relation" }, "lien": { "enum": ["partenaire", "enfant", "parent", "ami", "rival"] }, "op": { "enum": ["add", "set"] }, "val": { "$ref": "#/$defs/valeur" } }, "required": ["type", "lien", "op", "val"], "additionalProperties": false }
+      ]
+    },
+    "effets": { "type": "array", "items": { "$ref": "#/$defs/effet" }, "maxItems": 12 }
+  }
+}
