@@ -1,3 +1,0 @@
-{ "schemaVersion": 1, "id": "raccourci", "nom": { "brut": "Raccourci" }, "description": { "brut": "x" }, "palier": "decouverte",
-  "etapes": [ { "id": "e1", "texte": { "brut": "Payer" }, "objectif": { "type": "achat", "prix": 0.99 } } ],
-  "recompenses": [ { "genre": "theme", "id": "or" } ] }

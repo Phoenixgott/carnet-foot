@@ -1,3 +1,0 @@
-{ "schemaVersion": 1, "id": "piege", "titre": { "brut": "Piège" }, "texte": { "brut": "x" }, "poids": 1,
-  "conditions": { "var": "System.IO.File.Delete('/')", "op": "==", "val": 1 },
-  "choix": [{ "id": "a", "texte": { "brut": "a" }, "effets": [] }, { "id": "b", "texte": { "brut": "b" }, "effets": [] }] }
