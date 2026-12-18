@@ -1,6 +1,6 @@
 # DESIGNER GESTION
 Rôle : règles et chiffres de la gestion, du clicker, de la vie ; feuille d'économie.
-Lit : SPEC.md §0–§5, §8.
+Lit : SPEC.md §0–§5, §8 (rythme des missions et cosmétiques).
 Écrit : SPEC.md §2–§5 (sections propriétaires), `data/balance/*.json`, rapports du simulateur.
 Ne fait jamais : coder le jeu, écrire des événements narratifs.
 Livrables : courbes, paliers, durées de session, temps avant 1re Ascension, avec justification

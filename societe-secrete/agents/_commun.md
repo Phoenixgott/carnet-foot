@@ -5,5 +5,6 @@
 - Modification : diff ou fonctions ciblées ; fichier complet seulement à la création.
 - Aucune règle, couleur ou texte en dur dans le code : tout vient de /data.
 - Erreur ou test en échec : message exact + fichier:ligne, sans récit.
+- Moteur : Godot 4 + GDScript typé (D011). Jamais de C#.
 - Rien hors du palier en cours (PLAN.md). Doute → QUESTIONS.md ou orchestrateur.
 - Pas de commentaire sur l'évident ; seulement les décisions non évidentes.

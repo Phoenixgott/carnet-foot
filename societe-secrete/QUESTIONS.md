@@ -1,19 +1,14 @@
-# Questions bloquantes pour l'utilisateur (répondre avant M0)
+# Questions pour l'utilisateur
 
-Q001 Dépôt : ce dépôt contient l'appli « Carnet de Paris Foot ». Faut-il créer un dépôt dédié
-     au jeu (recommandé), ou garder le dossier `societe-secrete/` ici ?
-Q002 Compilation Unity : cette session cloud n'a ni Unity ni licence. Qui compile l'APK ?
-     a) toi, sur ton PC avec Unity Hub ; b) CI GitHub (GameCI), qui demande ta licence Unity
-     (Personal gratuite) dans les secrets du dépôt ; c) autre.
-Q003 Publication : Play Store (compte développeur à 25 $, nécessaire pour l'AAB), ou APK
-     installé à la main seulement ?
-Q004 Signalement sans serveur : un masquage local + rapport exportable te suffit-il, ou
-     veux-tu une adresse e-mail de contact pour recevoir les rapports ?
-Q005 Gratuité : aucun achat du tout, ou un don / achat purement cosmétique facultatif ?
-Q006 Saisons : seulement le cycle de saisons en jeu (§8), ou aussi des « saisons de contenu »
-     liées au calendrier réel (Halloween, Noël…) ?
+## Réponses reçues (2026-12-18)
+Q001 Nouveau dépôt → D001. · Q002 Godot au lieu d'Unity → D011. · Q003 Pas de Play Store → D012.
+Q005 Pas d'achat ; cosmétiques par missions et heures de jeu → D013. · Q006 Oui + vraies dates → D014.
+Q008 Style sobre + vidéo d'entrée → D015. · Q009 Titre conservé → D016.
+
+## Encore ouvertes (non bloquantes pour M0)
+Q004 Signalement : sans réponse, on garde masquage local + rapport exportable (D017). Veux-tu
+     quand même une adresse e-mail pour recevoir les rapports ?
 Q007 Test M9/M10 : quels trois téléphones (modèles) ? Qui est le second joueur de M10 ?
-Q008 Direction artistique : style sobre et vectoriel (formes + couleurs, recommandé pour
-     < 100 Mo), ou as-tu des références visuelles ?
-Q009 Titre définitif : « Société Secrète » est très générique (risque de nom déjà pris sur le
-     Play Store). On garde, ou on cherche un titre plus distinctif ?
+Q010 Cinématique d'entrée : je la fais dans le moteur (légère, nette). As-tu plutôt une vraie
+     vidéo à intégrer, ou une idée de scénario différente de « la réunion secrète qui est en
+     fait un pot de départ » ?

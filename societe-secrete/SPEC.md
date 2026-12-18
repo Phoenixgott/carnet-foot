@@ -1,5 +1,5 @@
 # SPEC — « Société Secrète »
-Version 0.1 (brouillon designer, à valider par l'orchestrateur). Source unique du périmètre.
+Version 0.2 (réponses Q001–Q009 intégrées ; brouillon à valider par l'orchestrateur). Source unique du périmètre.
 Chaque agent lit **seulement** ses sections (voir /agents/<nom>.md). Les chiffres marqués ⚙ vivent
 ensuite dans `/data/balance/*.json` ; le code ne les contient jamais.
 
@@ -18,6 +18,8 @@ Piliers, par ordre de priorité :
 5. **Humour** : satire du jargon d'entreprise et des sociétés secrètes de fiction (§12).
 
 Public : 12 ans et plus (PEGI 12 visé). Français uniquement au lancement.
+Distribution : APK Android installé à la main, hors Play Store. Aucun achat, aucune publicité :
+tout cosmétique se gagne en jouant (§8).
 
 ## §1 Boucles de jeu
 | Boucle | Durée réelle | Contenu |
@@ -187,8 +189,10 @@ Types : `res` (add, mul, set), `perso`, `membre` (cible : aleatoire | choisi | i
 `chaine` (événement + délai en journées), `debloque` (succès, tech, complot), `relation`.
 Valeur : nombre, `{"rand":[min,max]}` ou `{"pct":"res.fonds","val":0.1}`.
 ### 6.4 Déterminisme
-RNG maison (PCG32), jamais `UnityEngine.Random` ni `System.Random`. Graine de journée =
-`hash64(graine_partie, numero_jour)`. Sous-flux nommés (recrutement, événements, projets,
+Une instance `RandomNumberGenerator` de Godot (PCG32) par sous-flux, initialisée par `seed` ;
+jamais `randi()`/`randf()` globaux ni `randomize()`. Graine de journée =
+`fnv1a64(graine_partie, numero_jour)` codé en GDScript (pas `String.hash()`, instable entre
+versions). Sous-flux nommés (recrutement, événements, projets,
 vie) dérivés de la graine du jour pour que l'ajout d'un tirage dans un système ne décale pas
 les autres. Les taps ne consomment aucun tirage. Garantie : même sauvegarde + même graine + mêmes
 choix = même journée, octet pour octet (test QA).
@@ -204,11 +208,21 @@ Dernière étape = « Grand Œuvre » (succès + Sceaux bonus ⚙). Exemples fic
 les stylos de la ville par des stylos qui n'écrivent qu'à moitié », « Rendre obligatoire la
 réunion qui aurait pu être un mail ». Le joueur crée ses propres complots dans l'éditeur.
 
-## §8 Saisons, succès, mini-jeux
-- **Saisons** : cycle de 4 saisons en jeu (3 journées chacune) avec modificateurs (été :
-  Exposition −20 %, hiver : salaires +10 %…) et événements tagués. Voir Q006 pour des saisons
-  de contenu sur calendrier réel.
-- **Succès** : 50 au M8 (données), dont 10 cachés ; récompense cosmétique ou Sceau unique.
+## §8 Saisons, missions, cosmétiques, succès, mini-jeux
+- **Saisons en jeu** : cycle de 4 saisons (3 journées chacune) avec modificateurs (été :
+  Exposition −20 %, hiver : salaires +10 %…) et événements tagués.
+- **Fêtes du calendrier réel** : selon la date du téléphone, une période spéciale s'active
+  (champ `periode` des événements et missions, format `MM-JJ`). Liste de base : Nouvel An
+  (31/12–02/01), Poisson d'avril (01/04), Fête de la musique (21/06), Halloween (25/10–02/11),
+  Noël (20/12–26/12). Événements, missions et cosmétiques propres à chaque fête ; ton festif,
+  jamais religieux. Une mission de fête commencée reste finissable après la fête.
+- **Missions** : objectifs à plusieurs étapes (`mission.schema.json`), seule source de
+  cosmétiques. Paliers : découverte (≤ 30 min), confirmé (2–4 h), maître (8 h et plus,
+  souvent sur plusieurs Ascensions). Une à trois missions actives à la fois. Premier cosmétique
+  vers 1 h de jeu, puis environ un toutes les 2 à 3 h ⚙.
+- **Cosmétiques** : formes, motifs et symboles d'emblème, palettes, thèmes d'interface,
+  titres du dirigeant, cadres de portrait. Aucun effet sur le jeu. Jamais achetables.
+- **Succès** : 50 au M8 (données), dont 10 cachés ; récompense : titre ou Sceau unique.
 - **Mini-jeux** (20–45 s, optionnels, ne bloquent jamais) : Décrypter (code à 4 symboles),
   Filature (rythme), Réunion secrète (mémoire), Effacer les traces (glisser). Récompense
   plafonnée à 1 journée de production.
@@ -229,18 +243,20 @@ car., ≤ 300 événements, ≤ 30 étapes par complot, profondeur JSON ≤ 20, 
 Les ids importés sont préfixés par l'espace du créateur pour éviter les collisions.
 ### 9.4 Signalement
 Hors ligne : « Masquer et signaler » masque le contenu localement et enregistre un rapport
-exportable. Voir Q004.
+exportable (fichier texte partageable). Pas d'adresse de contact par défaut (Q004 ouverte).
 
 ## §10 Données et sauvegarde
 ### 10.1 Principes
-Tout est JSON versionné (`"schemaVersion"`). Données de base dans `StreamingAssets/data/base`,
-contenu joueur dans `persistentDataPath/contenu`. Newtonsoft.Json avec `TypeNameHandling.None`.
+Tout est JSON versionné (`"schemaVersion"`). Données de base dans `res://data/base`,
+contenu joueur dans `user://contenu`, sauvegarde dans `user://`. Lecture par la classe `JSON`
+de Godot ; jamais `str_to_var`/`bytes_to_var` avec objets sur des données externes.
 ### 10.2 Sauvegarde atomique
 Écriture dans `save.tmp` → flush + fsync → copie de `save.json` vers `save.bak` → renommage
 `save.tmp` → `save.json`. Enveloppe : `schemaVersion`, `horodatage`, `sha256` du contenu.
 Au chargement : si `save.json` invalide → `save.bak` → sinon nouvelle partie + message.
-Déclencheurs : fin de journée, `OnApplicationPause(true)`, `OnApplicationFocus(false)`,
-`OnApplicationQuit`, et toutes les 30 s s'il y a eu un changement.
+Déclencheurs : fin de journée, `NOTIFICATION_APPLICATION_PAUSED`,
+`NOTIFICATION_APPLICATION_FOCUS_OUT`, `NOTIFICATION_WM_CLOSE_REQUEST`, et toutes les 30 s s'il
+y a eu un changement.
 ### 10.3 Migrations
 Chaîne `Migrer_vN_vN1` pure (JSON → JSON), testée sur des fixtures de chaque version.
 Jamais de migration destructive sans copie `save.vN.bak`.
@@ -256,7 +272,8 @@ reculée) = 0. Écran « Pendant votre absence ». Pas de journée jouée, pas d
 - Sémantiques : `fond`, `surface`, `texte`, `texte-discret`, `accent`, `danger`, `succes`,
   `secret`, `focus` — une valeur par mode clair et sombre.
 - Composants : `bouton.primaire.fond`, `tuile.kpi.rayon`… ne référencent que des sémantiques.
-UI Toolkit (USS) : les tokens sont générés en variables USS par un outil d'édition.
+Un script d'outillage génère `ui/theme_clair.tres` et `ui/theme_sombre.tres` (ressources
+`Theme` de Godot) depuis `tokens.json` ; aucune scène ne surcharge une couleur ou une taille.
 ### 11.2 Écrans
 Accueil (tableau de bord), Matin (affectations), Rapport du soir, Événement (carte plein écran),
 Clicker, Membres, Départements, Projets, Complots, Vie, Lignée, Arbre tech, Ascension,
@@ -268,6 +285,13 @@ contour. Stockés comme `{forme, motif, symbole, couleur1, couleur2}`. Aucune im
 ### 11.4 Accessibilité
 Cibles ≥ 48 dp, contraste AA (4,5:1), taille de texte réglable (100–150 %), aucune
 information portée par la couleur seule, animations réduites, haptique coupable.
+### 11.5 Direction artistique et cinématique d'entrée
+Style sobre et vectoriel, chaleureux : formes simples, couleurs franches, petites animations
+d'interface. Au premier lancement, cinématique d'entrée de 20 à 30 s (une réunion secrète
+qui s'avère être un pot de départ), passable d'un tap, rejouable dans Réglages.
+Réalisée dans le moteur (`AnimationPlayer` + formes vectorielles), pas en fichier vidéo :
+pas de poids ajouté, nette sur tout écran, textes traduisibles. Si une vraie vidéo est fournie
+plus tard : Ogg Theora, ≤ 8 Mo (seul format lu par Godot).
 
 ## §12 Bible d'humour et contenus interdits
 ### 12.1 Ton
@@ -285,14 +309,22 @@ démarrage : « Toute ressemblance… est un complot ». Liste de termes bloqué
 `data/base/filtre.json` (maintenue par QA, non affichée).
 
 ## §13 Technique
-Contraintes figées : prompt §4 (Unity LTS, C#, Android 26+, ARM64, IL2CPP, APK < 100 Mo,
-RAM < 400 Mo, 60 i/s, portrait, hors ligne, Newtonsoft.Json, Unity Localization).
-Architecture : `Core` (moteur pur C#, sans UnityEngine, testable hors Unity) / `Data`
-(chargement, validation, migrations) / `Game` (MonoBehaviours minces) / `UI` / `Editor`.
-Validation à l'exécution : validateurs C# écrits à la main, alignés sur les schémas JSON du
-dossier `data/schemas` ; la CI vérifie que les deux acceptent et refusent les mêmes fixtures
-(D006). Nombres grands : `double` + affichage français (1,2 k ; 3,4 M ; 5,6 Md ; puis notation
-« aa, ab… »). Aucune allocation par image dans les boucles chaudes.
+Contraintes figées (remplacent la partie Unity du prompt, D011) :
+- Godot 4.x, dernière version stable au début de M0, figée dans `.godot-version` et
+  `project.godot` ; GDScript typé statiquement (avertissements de type traités en erreurs).
+- Rendu « Mobile » (repli « Compatibility » si un téléphone de test l'exige).
+- Android API 26+, ARM64 seulement, APK signé avec une clé de version (jamais dans le dépôt).
+  Pas d'AAB. APK < 100 Mo, RAM < 400 Mo, 60 i/s, portrait, hors ligne complet.
+- Textes : `TranslationServer` + fichiers `.po` ; aucun texte en dur dans scènes ou scripts.
+- Compilation : Godot en ligne de commande (`--headless --export-release`), en CI GitHub
+  Actions et dans la session cloud. APK publiés en Release du dépôt privé.
+Arborescence : `core/` (logique pure, classes `RefCounted`, aucun `Node`, testable sans scène) /
+`donnees/` (chargement, validation, migrations, sauvegarde) / `jeu/` (nœuds minces, autoloads) /
+`ui/` / `editeur/` / `tests/` (GUT, lancé en `--headless`).
+Validation à l'exécution : validateurs GDScript écrits à la main, alignés sur les schémas JSON
+de `data/schemas` ; la CI vérifie que les deux acceptent et refusent les mêmes fixtures (D006).
+Nombres grands : `float` (64 bits) + affichage français (1,2 k ; 3,4 M ; 5,6 Md ; puis « aa,
+ab… »). Aucune allocation par image dans `_process` des écrans fréquents.
 
 ## §14 Tests et critères QA
 - Données : chaque fixture `invalid/` refusée avec le message attendu (`*.expected.txt`).
@@ -301,5 +333,5 @@ dossier `data/schemas` ; la CI vérifie que les deux acceptent et refusent les m
   chargé.
 - .sosec : corpus malveillant (zip bomb, chemin `../`, JSON de 10 000 niveaux, NaN, texte de
   10 Mo, ids en collision, termes interdits) → tous refusés sans plantage.
-- Performance : profilage sur 3 téléphones (M9), 60 i/s, RAM < 400 Mo.
+- Performance : profileur Godot + moniteurs sur 3 téléphones (M9), 60 i/s, RAM < 400 Mo.
 - Contenu : passage du filtre §12.3 sur tous les fichiers de `data/base`.

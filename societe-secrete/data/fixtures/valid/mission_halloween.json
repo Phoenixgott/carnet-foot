@@ -1,0 +1,6 @@
+{ "schemaVersion": 1, "id": "citrouilles_comptables", "nom": { "cle": "mi.citrouilles.nom" }, "description": { "cle": "mi.citrouilles.desc" },
+  "palier": "confirme", "periode": { "du": "10-25", "au": "11-02", "fete": "halloween" },
+  "etapes": [
+    { "id": "e1", "texte": { "cle": "mi.citrouilles.e1" }, "objectif": { "type": "compteur", "suivi": "projets_reussis", "cible": 5 } },
+    { "id": "e2", "texte": { "cle": "mi.citrouilles.e2" }, "objectif": { "type": "condition", "condition": { "var": "res.exposition", "op": "<=", "val": 20 } } } ],
+  "recompenses": [ { "genre": "symbole", "id": "citrouille_cravate" } ] }

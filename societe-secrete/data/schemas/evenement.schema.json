@@ -4,35 +4,107 @@
   "title": "Événement",
   "type": "object",
   "properties": {
-    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
-    "id": { "$ref": "common.schema.json#/$defs/id" },
-    "titre": { "$ref": "common.schema.json#/$defs/libelle" },
-    "texte": { "$ref": "common.schema.json#/$defs/libelle" },
-    "tags": { "type": "array", "items": { "enum": ["gestion", "vie", "risque", "membre", "saison", "complot", "seuil", "humour"] }, "maxItems": 4, "uniqueItems": true },
-    "poids": { "type": "number", "minimum": 0, "maximum": 100 },
-    "conditions": { "$ref": "common.schema.json#/$defs/condition" },
-    "saison": { "$ref": "common.schema.json#/$defs/saison" },
-    "cooldown": { "type": "integer", "minimum": 0, "maximum": 1000 },
-    "unique": { "type": "boolean" },
-    "force": { "type": "boolean", "description": "Événement de seuil, prioritaire si conditions vraies." },
+    "schemaVersion": {
+      "$ref": "common.schema.json#/$defs/schemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "titre": {
+      "$ref": "common.schema.json#/$defs/libelle"
+    },
+    "texte": {
+      "$ref": "common.schema.json#/$defs/libelle"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "gestion",
+          "vie",
+          "risque",
+          "membre",
+          "saison",
+          "complot",
+          "seuil",
+          "humour",
+          "fete"
+        ]
+      },
+      "maxItems": 4,
+      "uniqueItems": true
+    },
+    "poids": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "conditions": {
+      "$ref": "common.schema.json#/$defs/condition"
+    },
+    "saison": {
+      "$ref": "common.schema.json#/$defs/saison"
+    },
+    "cooldown": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "unique": {
+      "type": "boolean"
+    },
+    "force": {
+      "type": "boolean",
+      "description": "Événement de seuil, prioritaire si conditions vraies."
+    },
     "choix": {
-      "type": "array", "minItems": 2, "maxItems": 4,
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
       "items": {
         "type": "object",
         "properties": {
-          "id": { "$ref": "common.schema.json#/$defs/id" },
-          "texte": { "$ref": "common.schema.json#/$defs/libelle" },
-          "conditions": { "$ref": "common.schema.json#/$defs/condition" },
-          "chance": { "$ref": "common.schema.json#/$defs/pourcent" },
-          "effets": { "$ref": "common.schema.json#/$defs/effets" },
-          "effetsEchec": { "$ref": "common.schema.json#/$defs/effets" },
-          "resultat": { "$ref": "common.schema.json#/$defs/libelle" }
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "texte": {
+            "$ref": "common.schema.json#/$defs/libelle"
+          },
+          "conditions": {
+            "$ref": "common.schema.json#/$defs/condition"
+          },
+          "chance": {
+            "$ref": "common.schema.json#/$defs/pourcent"
+          },
+          "effets": {
+            "$ref": "common.schema.json#/$defs/effets"
+          },
+          "effetsEchec": {
+            "$ref": "common.schema.json#/$defs/effets"
+          },
+          "resultat": {
+            "$ref": "common.schema.json#/$defs/libelle"
+          }
         },
-        "required": ["id", "texte", "effets"],
+        "required": [
+          "id",
+          "texte",
+          "effets"
+        ],
         "additionalProperties": false
       }
+    },
+    "periode": {
+      "$ref": "common.schema.json#/$defs/periode"
     }
   },
-  "required": ["schemaVersion", "id", "titre", "texte", "poids", "choix"],
+  "required": [
+    "schemaVersion",
+    "id",
+    "titre",
+    "texte",
+    "poids",
+    "choix"
+  ],
   "additionalProperties": false
 }
