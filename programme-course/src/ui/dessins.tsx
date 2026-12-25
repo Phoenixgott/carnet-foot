@@ -1,4 +1,4 @@
-/** Dessins de l'app : le petit matin, le coureur, les collines de l'effort et les pictogrammes. Tout est vectoriel. */
+/** Dessins de l'app : la piste, le coureur, le relief de l'effort et les pictogrammes. Tout est vectoriel. */
 import type { ReactNode } from 'react';
 import type { Moment } from '../moteur/relief';
 import type { Sport } from '../moteur/types';
@@ -72,18 +72,18 @@ const Der = () => (
 );
 const Voile = ({ x, y, k = 1 }: { x: number; y: number; k?: number }) => <path transform={`translate(${x} ${y}) scale(${k})`} d="M-1.500 -5V-36L-15 -7ZM1.500 -5V-30L12 -7ZM-15 -3H14L9 2H-11Z" fill="var(--voile)" />;
 
-/** Ciel du matin et collines dans la brume ; `L` est la largeur, `id` évite les dégradés en double. */
+/** Le ciel, le soleil et la ville (ou le lac) derrière la piste ; `L` est la largeur, `id` évite les dégradés en double. */
 function Matin({ id, L, lieu }: { id: string; L: number; lieu: 'rome' | 'der' }) {
   const brume = (n: number) => <linearGradient id={`${id}-b${n}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={`var(--colline-${n})`} /><stop offset="1" stopColor={`var(--brume-${n})`} /></linearGradient>;
   return (
     <>
       <defs>
         <linearGradient id={`${id}-c`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--ciel-1)" /><stop offset=".55" stopColor="var(--ciel-2)" /><stop offset="1" stopColor="var(--ciel-3)" /></linearGradient>
-        <radialGradient id={`${id}-s`}><stop offset="0" stopColor="var(--soleil)" stopOpacity=".95" /><stop offset=".3" stopColor="var(--soleil)" stopOpacity=".45" /><stop offset="1" stopColor="var(--soleil)" stopOpacity="0" /></radialGradient>
-        {brume(1)}{brume(2)}{brume(3)}
+        <radialGradient id={`${id}-s`}><stop offset="0" stopColor="var(--soleil)" stopOpacity=".5" /><stop offset=".35" stopColor="var(--soleil)" stopOpacity=".22" /><stop offset="1" stopColor="var(--soleil)" stopOpacity="0" /></radialGradient>
+        {brume(1)}{brume(2)}
       </defs>
       <rect width={L} height="300" fill={`url(#${id}-c)`} />
-      <circle cx="232" cy="132" r="120" fill={`url(#${id}-s)`} /><circle cx="232" cy="132" r="24" fill="var(--soleil)" />
+      <circle cx="256" cy="134" r="120" fill={`url(#${id}-s)`} /><circle cx="256" cy="134" r="34" fill="var(--soleil)" />
       <path d="M0 158C36 140 66 146 98 152C138 130 168 134 204 150C246 132 290 128 330 146C356 140 380 142 400 148V240H0Z" fill={`url(#${id}-b1)`} />
       <g style={{ color: 'var(--horizon)' }}>{lieu === 'rome' ? <Rome /> : <Der />}</g>
       {lieu === 'rome'
@@ -93,41 +93,59 @@ function Matin({ id, L, lieu }: { id: string; L: number; lieu: 'rome' | 'der' })
   );
 }
 
-const CRETE = 'M0 236C60 218 118 222 176 232C240 243 316 240 400 220V300H0Z';
-/** Hauteur de la crête sous le coureur, pour x de 0 à 400. */
-const sol = (x: number) => (x < 176 ? 236 - 15 * Math.sin((x / 176) * Math.PI * 0.86) : 232 + 7 * Math.sin(((x - 176) / 224) * Math.PI * 1.15) - (x > 300 ? (x - 300) * 0.06 : 0));
+/* La piste : cinq lignes blanches de plus en plus écartées vers l'avant, légèrement courbes comme dans un virage. */
+const LIGNES = [188, 198, 211, 228, 249] as const;
+const creux = (y: number) => (y - 150) * 0.09;
+/** Hauteur, à l'abscisse x (0 à 400), de la ligne posée en y. */
+const surPiste = (y: number, x: number) => y + creux(y) * (1 - x / 200) ** 2;
+const arc = (y: number) => `M-2 ${(y + creux(y)).toFixed(1)}Q200 ${(y - creux(y)).toFixed(1)} 402 ${(y + creux(y)).toFixed(1)}`;
+const COULOIR = 243; // là où court Krikri, dans le couloir de devant
 
-/** Le haut de l'accueil. Krikri avance sur la crête : part de 0 (début) à 1 (arrivée). */
+/** L'arche d'arrivée, noire, en travers de la piste. */
+const Arche = ({ x, sol }: { x: number; sol: (y: number) => number }) => (
+  <g transform={`translate(${x} 0)`}>
+    <path d={`M0 ${sol(186)}L26 ${sol(258)}`} stroke="var(--ligne)" strokeWidth="5" />
+    <path d={`M0 ${sol(186)}V118M28 ${sol(258)}V98`} stroke="var(--coureur)" strokeWidth="4" strokeLinecap="round" />
+    <path d="M-2 116L30 95V121L-2 137Z" fill="var(--coureur)" /><path d="M-2 131L30 113.500V118L-2 134.500Z" fill="var(--tulipe)" />
+  </g>
+);
+
+/** Le haut de l'accueil. Krikri avance dans son couloir : part de 0 (début) à 1 (arrivée). */
 export function Paysage({ lieu, part }: { lieu: 'rome' | 'der'; part: number }) {
-  const x = 52 + Math.min(1, Math.max(0, part)) * 286;
+  const x = 62 + Math.min(1, Math.max(0, part)) * 288;
   return (
     <svg className="paysage" viewBox="0 0 400 262" aria-hidden="true">
       <Matin id={`m-${lieu}`} L={400} lieu={lieu} />
-      <path d={CRETE} fill="var(--crete)" />
-      <path d={`M362 ${sol(362)}V${sol(362) - 40}`} stroke="var(--coureur)" strokeWidth="2.600" strokeLinecap="round" /><path d={`M363 ${sol(362) - 40}C370 ${sol(362) - 44} 376 ${sol(362) - 36} 384 ${sol(362) - 40}V${sol(362) - 26}C376 ${sol(362) - 22} 370 ${sol(362) - 30} 363 ${sol(362) - 26}Z`} fill="var(--tulipe)" />
-      <Krikri x={x} y={sol(x) + 2} k={0.86} />
+      <path d={`${arc(184)}V262H-2Z`} fill="var(--piste)" /><path d={`${arc(249)}V270H-2Z`} fill="var(--bande)" />
+      {LIGNES.map((y, i) => <path key={y} d={arc(y)} fill="none" stroke="var(--ligne)" strokeWidth={1.3 + i * 0.5} />)}
+      {LIGNES.slice(1).map((y, i) => <text key={y} transform={`translate(${9 + i * 2} ${surPiste(y, 14) - 2.6 - i * 0.7}) skewX(-24) scale(1.250 1)`} fontSize={7 + i * 3.4} className="couloir">{i + 1}</text>)}
+      <Arche x={352} sol={(y) => surPiste(y, 366)} />
+      <Krikri x={x} y={surPiste(COULOIR, x)} k={0.92} />
     </svg>
   );
 }
 
-/** Krikri lève les bras au sommet, dans le soleil. */
+/** Krikri lève les bras sur la piste, devant le soleil. */
 export const Bravo = () => (
-  <svg viewBox="0 20 400 220" aria-hidden="true"><Matin id="bravo" L={400} lieu="rome" /><path d="M0 240C70 214 140 200 206 200C272 200 340 216 400 238V300H0Z" fill="var(--crete)" /><Krikri x={206} y={201} k={1.05} allure="bravo" /></svg>
+  <svg viewBox="0 30 400 220" aria-hidden="true"><Matin id="bravo" L={400} lieu="rome" /><path d={`${arc(184)}V262H-2Z`} fill="var(--piste)" />{LIGNES.map((y, i) => <path key={y} d={arc(y)} fill="none" stroke="var(--ligne)" strokeWidth={1.3 + i * 0.5} />)}<Krikri x={206} y={236} k={1.15} allure="bravo" /></svg>
 );
 
-/** Le monde de l'intro : le matin à Rome, puis le lac, sur trois écrans de large. */
+/** Le monde de l'intro : la piste part de Rome et arrive au lac, sur trois écrans de large. */
 export function Monde() {
   return (
     <svg viewBox="0 0 1200 262" aria-hidden="true">
       <Matin id="i-rome" L={400} lieu="rome" />
       <g transform="translate(400 0)"><rect x="-1" width="402" height="300" fill="url(#i-rome-c)" /><path d="M0 148C60 128 130 130 190 150C250 130 330 132 400 158V240H0Z" fill="url(#i-rome-b1)" /><path d="M0 178C80 160 160 166 230 176C300 166 360 168 400 172V270H0Z" fill="url(#i-rome-b2)" /></g>
       <g className="der" transform="translate(800 0)"><Matin id="i-der" L={401} lieu="der" /></g>
-      <path d="M0 238C160 216 300 246 460 236C640 220 760 246 900 236C1020 226 1120 240 1200 232V300H0Z" fill="var(--crete)" />
+      <rect y="188" width="1200" height="90" fill="var(--piste)" />
+      {LIGNES.map((y, i) => <path key={y} d={`M0 ${y + 2}H1200`} stroke="var(--ligne)" strokeWidth={1.3 + i * 0.5} />)}
+      <rect y="252" width="1200" height="20" fill="var(--bande)" />
+      <Arche x={1096} sol={(y) => y + 2} />
     </svg>
   );
 }
 
-/** Les tulipes de Krikri : une par séance faite, plantées sur trois collines, les plus récentes devant. */
+/** Les tulipes de Krikri : une par séance faite, plantées sur la pelouse du stade, les plus récentes devant. */
 export function Champ({ sports }: { sports: Sport[] }) {
   const parRang = [15, 12, 9]; // du fond vers l'avant
   const rangs = [{ y: 108, k: 0.62, pas: 25 }, { y: 148, k: 0.86, pas: 32 }, { y: 198, k: 1.2, pas: 43 }];
@@ -149,9 +167,10 @@ export function Champ({ sports }: { sports: Sport[] }) {
   return (
     <svg className="champ" viewBox="0 0 400 210" aria-hidden="true">
       <Matin id="champ" L={400} lieu="der" />
-      <rect y="100" width="400" height="110" fill="var(--pre-1)" /><path d="M0 92C80 78 150 88 210 90C280 92 340 78 400 86V210H0Z" fill="var(--pre-1)" />{rang(0)}
-      <path d="M0 128C90 114 170 122 240 126C300 128 350 118 400 122V210H0Z" fill="var(--pre-2)" />{rang(1)}
-      <path d="M0 170C100 154 190 166 260 168C320 168 360 160 400 162V210H0Z" fill="var(--pre-3)" />{rang(2)}
+      <path d="M0 76Q200 62 400 76V210H0Z" fill="var(--piste)" /><path d="M0 76Q200 62 400 76M0 80.500Q200 66.500 400 80.500M0 86Q200 72 400 86M0 92.500Q200 78.500 400 92.500" fill="none" stroke="var(--ligne)" strokeWidth="1.100" />
+      <path d="M0 95Q200 81 400 95V210H0Z" fill="var(--pre-1)" />{rang(0)}
+      <path d="M0 130Q200 114 400 130V210H0Z" fill="var(--pre-2)" />{rang(1)}
+      <path d="M0 174Q200 156 400 174V210H0Z" fill="var(--pre-3)" />{rang(2)}
     </svg>
   );
 }
@@ -179,7 +198,7 @@ export function Collines({ semaines, titre }: { semaines: Colline[]; titre: stri
 }
 
 const HAUTEURS = [8, 24, 50, 66, 84] as const;
-/** Le relief d'une séance : devant, la route tranquille ; derrière, une colline par effort. Plus c'est haut, plus on force. */
+/** Le relief d'une séance : devant, la piste tranquille et ses couloirs ; derrière, une colline par effort. Plus c'est haut, plus on force. */
 export function Relief({ moments, titre }: { moments: Moment[]; titre: string }) {
   const L = 320; const H = 96; const plat = H - HAUTEURS[1];
   const total = moments.reduce((t, m) => t + m.min, 0);
@@ -190,14 +209,13 @@ export function Relief({ moments, titre }: { moments: Moment[]; titre: string })
     const [y, l] = [H - HAUTEURS[p.effort as 2]!, p.b - p.a]; const pied = Math.min(20, l * 0.7); const c = p.a + l / 2; const flanc = Math.max(l * 0.62, l / 2 - 10);
     return `M${n(p.a - pied)} ${H + 14}C${n(p.a + l * 0.12)} ${H} ${n(c - flanc * 0.75)} ${y} ${n(c)} ${y}C${n(c + flanc * 0.75)} ${y} ${n(p.b - l * 0.12)} ${H} ${n(p.b + pied)} ${H + 14}Z`;
   };
-  // La route ondule doucement ; elle descend pendant les repos au bord du bassin.
+  // Un virage de piste ; à la nage, l'eau descend pendant les repos au bord du bassin.
   const repos = pts.filter((p) => p.effort === 0);
   let route = `M0 ${H + 4}V${plat}`;
   if (repos.length) {
     for (const p of pts) route += p.effort === 0 ? `Q${n((p.a + p.b) / 2)} ${H + 6} ${n(p.b)} ${plat}` : `Q${n((p.a + p.b) / 2)} ${plat - 6} ${n(p.b)} ${plat}`;
   } else {
-    const nb = 9; const l = L / nb;
-    for (let k = 0; k < nb; k++) route += `Q${n(l * (k + 0.5))} ${plat + (k % 2 ? 7 : -8)} ${n(l * (k + 1))} ${plat}`;
+    route = `M0 ${H + 4}V${plat + 3}Q${L / 2} ${plat - 9} ${L} ${plat + 3}`;
   }
   // Rien à forcer : pas de ciel vide au-dessus de la route
   const haut = pts.some((p) => p.effort >= 2) ? 0 : plat - 14;
@@ -205,6 +223,7 @@ export function Relief({ moments, titre }: { moments: Moment[]; titre: string })
     <svg className="relief" viewBox={`0 ${haut} ${L} ${H - haut}`} role="img" aria-label={titre}>
       {pts.filter((p) => p.effort >= 2).map((p) => <path key={p.a} d={colline(p)} className="relief-fort" />)}
       <path d={`${route}V${H + 4}Z`} className="relief-doux" />
+      {[8, 16].map((dy) => <path key={dy} transform={`translate(0 ${dy})`} d={route.replace(/^M0 [\d.]+V/, 'M0 ')} className="relief-ligne" />)}
     </svg>
   );
 }

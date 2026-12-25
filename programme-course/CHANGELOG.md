@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.6.0 (25/12/2026)
+
+L'app prend les couleurs d'une piste d'athlétisme. Le programme ne change pas.
+
+- Noir, orange et lignes blanches partout : boutons, menu du bas, compte à rebours, séances.
+- L'accueil montre une piste à couloirs numérotés. Krikri avance vers l'arche d'arrivée.
+- Le champ de tulipes pousse sur la pelouse du stade : orange pour la course, jaune pour le vélo, bleu pour la piscine, noir pour le vélo suivi d'une course.
+- Nouvelle icône : le coureur devant le soleil.
+
 ## 1.5.0 (25/12/2026)
 
 Le programme est reconstruit à partir de huit programmes 4h15 comparés, et l'app l'explique. Nouveau dessin, plus calme.

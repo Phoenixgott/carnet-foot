@@ -134,6 +134,7 @@ Ce sont surtout des sites d'entraîneurs, pas des études. Les études sur le v�
 - Le site d'Openlakes donne deux seuils pour interdire la combinaison (23 et 24,5 °C) : à vérifier la semaine de la course.
 - Triathlon « taille L » : 1 900 m, 90 km et 21,1 km, les distances de l'Openlakes Champagne Half.
 - Le prénom et l'alias sont dans `PERSONNAGE` (`src/config.ts`).
+- Couleurs : noir, orange et lignes blanches, comme une piste d'athlétisme. Les boutons orange portent un texte noir (contraste 5,9), plus lisible que du blanc. Une couleur par sport, choisie pour rester distincte en cas de daltonisme, et toujours accompagnée du nom.
 - Polices Atkinson Hyperlegible (textes), dessinée pour les personnes malvoyantes, et Lexend (titres et chiffres), dessinée pour faciliter la lecture. Trois tailles de texte, demandées dès l'ouverture. Le réglage de taille d'Android est neutralisé dans l'app : il s'ajouterait au sien et couperait des mots.
 - Une sauvegarde d'une version plus ancienne est convertie : les semaines sans séance notée sont recalculées. Depuis la 1.4.0, le but choisi est gardé.
 - Rappels : la permission `USE_EXACT_ALARM` les fait arriver à l'heure sans écran de réglage. Le Play Store la réserve aux agendas et aux réveils : à revoir avant une éventuelle publication.
@@ -143,7 +144,7 @@ Ce sont surtout des sites d'entraîneurs, pas des études. Les études sur le v�
 
 Sur le téléphone, avant de t'en servir :
 
-- [ ] L'installation se termine et l'icône avec la tulipe rouge devant les collines apparaît.
+- [ ] L'installation se termine et l'icône orange et noire avec le coureur apparaît.
 - [ ] Le film du début dure environ 7 secondes ; « Passer » fonctionne ; il ne revient pas au lancement suivant.
 - [ ] La taille du texte change dès qu'on la choisit. Avec la police Android au maximum, rien n'est coupé.
 - [ ] Les quatre questions se remplissent sans clavier. Bloquer cinq jours affiche un message clair.

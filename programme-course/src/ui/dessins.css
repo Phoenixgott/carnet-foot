@@ -1,21 +1,21 @@
-/* Couleurs des paysages et mouvements du coureur. */
+/* Couleurs de la piste et mouvements du coureur. */
 :root {
-  --ciel-1: #b9d6df; --ciel-2: #f3e3d6; --ciel-3: #ffd0ab; --soleil: #fff3d9;
-  --colline-1: #b9cdd2; --brume-1: #f4e2d6; --horizon: #9ab8bd; --colline-2: #84aaae; --brume-2: #dfe3dc; --colline-3: #4e8285; --brume-3: #a8c0bf;
-  --crete: #12403f; --coureur: #0f3130; --tulipe: #e2473d; --tige: #2f7a58; --voile: #fdfaf4; --eau: #a9ccd6; --reflet: #fff6e6;
-  --fleur-velo: #eda52f; --fleur-natation: #4d8fd1; --fleur-brick: #9a78c9;
-  --pre-1: #b8d5bb; --pre-2: #8fbf9b; --pre-3: #5f9f7c;
+  --ciel-1: #fbf1e8; --ciel-2: #ffdfc6; --ciel-3: #ffb27e; --soleil: #ff8a3c;
+  --colline-1: #f3c19c; --brume-1: #f8d3b5; --horizon: #c98c66; --colline-2: #dd9c70; --brume-2: #e9b48e;
+  --piste: #d9551a; --piste-2: #c4480f; --ligne: #fff6ee; --bande: #16130f; --coureur: #16130f; --tulipe: #f56200; --tige: #3c7a48; --voile: #16130f; --eau: #a8c1c9; --reflet: #fff1e4;
+  --fleur-velo: #ffd23c; --fleur-natation: #2f74c0; --fleur-brick: #16130f;
+  --pre-1: #b5c792; --pre-2: #97b374; --pre-3: #7a9d5b;
 }
-.der { --ciel-1: #a9cfe4; --ciel-2: #e6eef0; --ciel-3: #fbe6cf; --colline-1: #b5cfd8; --brume-1: #eaeee9; --horizon: #8fb3bf; --colline-2: #7fa9b0; --eau: #9cc7d9; }
+.der { --colline-1: #cfc4b4; --brume-1: #f1d3b9; --horizon: #a08a78; --colline-2: #8d8a7e; }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ciel-1: #0d2233; --ciel-2: #2a3a55; --ciel-3: #6d5a72; --soleil: #ffe9c4;
-    --colline-1: #324a63; --brume-1: #5b5570; --horizon: #23394e; --colline-2: #1e3a49; --brume-2: #3c4c60; --colline-3: #163039; --brume-3: #2b4450;
-    --crete: #0a1f22; --coureur: #061416; --tulipe: #ff6a5c; --tige: #5da380; --voile: #cfdde2; --eau: #27475d; --reflet: #8d8fa3;
-    --fleur-velo: #f0b04a; --fleur-natation: #6aa8e6; --fleur-brick: #b495dd;
-    --pre-1: #2c5148; --pre-2: #24463e; --pre-3: #1c3a34;
+    --ciel-1: #14100d; --ciel-2: #3a2013; --ciel-3: #a34a16; --soleil: #ff8a3c;
+    --colline-1: #5e2f17; --brume-1: #7d3d1b; --horizon: #3a2015; --colline-2: #7a3b1a; --brume-2: #944819;
+    --piste: #b8450f; --piste-2: #9c3808; --ligne: #ffe9d9; --bande: #0a0807; --coureur: #080605; --tulipe: #ff7a26; --tige: #5a9a66; --voile: #0a0807; --eau: #3d4b52; --reflet: #c99a78;
+    --fleur-velo: #f7cf4c; --fleur-natation: #5b9ee6; --fleur-brick: #f3e8dd;
+    --pre-1: #3f4d2c; --pre-2: #344325; --pre-3: #2a381e;
   }
-  .der { --ciel-1: #0c2436; --ciel-2: #24425c; --ciel-3: #557089; --colline-1: #2c4a62; --brume-1: #46617a; --horizon: #1e3950; --colline-2: #1b3a48; --eau: #24485f; }
+  .der { --colline-1: #4d3423; --brume-1: #7d4a2a; --horizon: #2b1d15; --colline-2: #3f3228; }
 }
 .krikri .cuisse { transform: rotate(-58deg); } .krikri .cuisse.loin { transform: rotate(24deg); }
 .krikri .tibia { transform: rotate(74deg); } .krikri .loin .tibia { transform: rotate(28deg); }
@@ -42,3 +42,4 @@
 @keyframes bras { 0%, 100% { transform: rotate(46deg); } 50% { transform: rotate(-34deg); } }
 @keyframes rebond { from { transform: translateY(0); } to { transform: translateY(-3px); } }
 @keyframes ruban { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(8deg); } }
+.couloir { fill: var(--ligne); font-family: var(--titres); font-weight: 700; }

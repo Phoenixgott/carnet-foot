@@ -82,7 +82,7 @@ export function App({ initial }: { initial: Etat }) {
     );
   }
 
-  // Le paysage suit la course visée : les collines de Rome, puis le lac.
+  // Le paysage suit la course visée : Rome, puis le lac.
   const courante = plan.find((s) => s.fin >= aujourdhui);
   const vue = semaine ?? courante?.numero ?? plan.length;
   const theme = (onglet === 'programme' ? vue : courante?.numero ?? 99) <= SEMAINE_MARATHON ? 'rome' : 'der';

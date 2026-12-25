@@ -1,6 +1,6 @@
 # Installer l'application sur ton Samsung
 
-Il te faut un téléphone sous Android 7 ou plus récent, et le fichier `plan-course-2027-v1.5.0.apk`.
+Il te faut un téléphone sous Android 7 ou plus récent, et le fichier `plan-course-2027-v1.6.0.apk`.
 
 ## 1. Récupérer le fichier
 

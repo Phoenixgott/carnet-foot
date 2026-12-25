@@ -1,21 +1,26 @@
 /** Régénère les icônes Android (à relancer seulement si le dessin change). */
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-// La tulipe de Krikri devant les collines du matin. La fleur tient dans un carré de 100, le paysage déborde tout autour.
+// Krikri en noir devant le soleil, sur une piste noire à lignes blanches. Le dessin tient dans un carré de 100 et déborde autour.
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { build } from 'vite';
+const racine = new URL('..', import.meta.url).pathname;
+const tmp = mkdtempSync(`${racine}node_modules/.icones-`);
+writeFileSync(`${tmp}/k.tsx`, `import { renderToStaticMarkup as r } from 'react-dom/server'; import { Krikri } from '${racine}src/ui/dessins'; export const krikri = r(<Krikri x={43} y={89} k={0.77} />);`);
+process.env.NODE_ENV = 'production';
+await build({ root: racine, logLevel: 'error', configFile: false, build: { ssr: `${tmp}/k.tsx`, outDir: `${tmp}/sortie`, emptyOutDir: true } });
+const { krikri } = await import(`${tmp}/sortie/k.js`);
+rmSync(tmp, { recursive: true });
+const CSS = `<style>${readFileSync(`${racine}src/ui/dessins.css`, 'utf8')} * { animation: none !important; }</style>`;
+const virage = (y) => `M-60 ${y + 22}Q50 ${y - 14} 160 ${y + 22}`;
 const PAYSAGE = `
-  <defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9d6df"/><stop offset=".6" stop-color="#ffe3c8"/><stop offset="1" stop-color="#ffd0ab"/></linearGradient></defs>
-  <rect x="-60" y="-60" width="220" height="220" fill="url(#c)"/><circle cx="50" cy="38" r="40" fill="#fff6e4"/>
-  <path d="M-60 72C-20 58 10 62 40 66C80 54 120 58 160 66V160H-60Z" fill="#84aaae"/>
-  <path d="M-60 92C-10 74 20 78 52 82C90 86 120 80 160 74V160H-60Z" fill="#12403f"/>`;
-const TULIPE = `
-  <path d="M50 52V92" stroke="#2f7a58" stroke-width="6.500" stroke-linecap="round" fill="none"/>
-  <path d="M50 92C46 74 34 66 20 66C22 82 32 92 50 92ZM50 92C53 78 63 70 78 70C76 84 66 92 50 92Z" fill="#3f9068"/>
-  <path d="M26 10C20 40 30 60 50 60C70 60 80 40 74 10C66 14 60 20 57.500 27C56 17 53 9 50 4C47 9 44 17 42.500 27C40 20 34 14 26 10Z" fill="#e2473d"/>
-  <path d="M50 4C62 18 64 44 50 60C36 44 38 18 50 4Z" fill="#fff" opacity=".22"/>`;
+  <rect x="-60" y="-60" width="220" height="220" fill="#f56200"/><circle cx="50" cy="44" r="43" fill="#fff1e4"/>
+  <path d="${virage(80)}V170H-60Z" fill="#16130f"/>
+  <path d="${virage(80)}M-60 114Q50 78 160 114M-60 128Q50 92 160 128" stroke="#fff1e4" stroke-width="2.400" fill="none"/>`;
 const svg = (part, fond) => {
   const cote = 100 / part; const m = (cote - 100) / 2;
   const forme = fond === 'rond' ? `<circle cx="50" cy="50" r="${cote / 2}"/>` : `<rect x="${-m}" y="${-m}" width="${cote}" height="${cote}" rx="${fond === 'carre' ? cote * 0.2 : 0}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" style="display:block" width="100%" height="100vh" viewBox="${-m} ${-m} ${cote} ${cote}"><clipPath id="f">${forme}</clipPath><g clip-path="url(#f)">${PAYSAGE}<g transform="translate(0 2)">${TULIPE}</g></g></svg>`;
+  return `${CSS}<svg xmlns="http://www.w3.org/2000/svg" style="display:block" width="100%" height="100vh" viewBox="${-m} ${-m} ${cote} ${cote}"><clipPath id="f">${forme}</clipPath><g clip-path="url(#f)">${PAYSAGE}${krikri}</g></svg>`;
 };
 const nav = await chromium.launch();
 const page = await nav.newPage();
