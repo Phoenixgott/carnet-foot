@@ -1,6 +1,6 @@
 # Installer l'application sur ton Samsung
 
-Il te faut un téléphone sous Android 7 ou plus récent, et le fichier `plan-course-2027-v1.6.0.apk`.
+Il te faut un téléphone sous Android 7 ou plus récent, et le fichier `plan-course-2027.apk` : [télécharger l'application](https://github.com/Phoenixgott/carnet-foot/raw/claude/nice-fermat-jc46p3/programme-course/installer/plan-course-2027.apk).
 
 ## 1. Récupérer le fichier
 
