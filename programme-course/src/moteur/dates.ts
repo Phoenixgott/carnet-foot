@@ -2,7 +2,6 @@
 const JOUR_MS = 86_400_000;
 
 export const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'] as const;
-export const JOURS_COURTS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'] as const;
 
 const versMs = (iso: string): number => Date.parse(`${iso}T00:00:00Z`);
 
@@ -20,6 +19,12 @@ export const lundiDe = (iso: string): string => ajouterJours(iso, -jourSemaine(i
 export const formatDate = (iso: string): string => iso.split('-').reverse().join('/');
 /** jj/mm */
 export const formatDateCourte = (iso: string): string => formatDate(iso).slice(0, 5);
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] as const;
+export const moisDe = (iso: string): string => MOIS[Number(iso.slice(5, 7)) - 1]!;
+/** « mardi 12 janvier » */
+export const formatDateLongue = (iso: string): string =>
+  `${JOURS[jourSemaine(iso)]} ${iso.endsWith('-01') ? '1er' : Number(iso.slice(8))} ${moisDe(iso)}`;
 
 /** Date locale du téléphone au format ISO. */
 export const isoLocal = (d: Date): string =>

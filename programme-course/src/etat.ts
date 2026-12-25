@@ -1,13 +1,11 @@
 /** État de l'application et transitions, en fonctions pures (testées dans tests/etat.test.ts). */
 import { CONFIG } from './config';
-import { type PropositionAllure, type SportAllure, profilAjuste } from './moteur/ajustement';
 import { SEMAINES } from './moteur/calendrier';
-import { ajouterJours } from './moteur/dates';
-import { allureNage } from './moteur/allures';
-import { MOTIFS, type PropositionVersion } from './moteur/decisions';
+import { JOURS, ajouterJours } from './moteur/dates';
+import { MOTIFS, type PropositionVersion, deplacer } from './moteur/decisions';
 import { AJUSTEMENT_NEUTRE, type Contexte, genererPlan } from './moteur/plan';
 import type { ReglageRappels } from './moteur/rappels';
-import { estJourJ } from './moteur/seances';
+import { NOMS_TYPES, estJourJ } from './moteur/seances';
 import type { Ajustement, Motif, Profil, Seance, Semaine, Suivi, SuiviSeance } from './moteur/types';
 
 export type ActionHistorique = 'validee' | 'refusee' | 'modifiee' | 'rouverte' | 'acceptee' | 'objectif' | 'allure';
@@ -20,8 +18,8 @@ export interface EntreeHistorique {
 
 export interface Etat {
   version: 1;
-  /** Version du programme : 2 depuis l'application 1.2.0. Absente avant. */
-  programme: 2;
+  /** Version du programme : 3 depuis l'application 1.4.0 (calculé à partir du but). */
+  programme: 3;
   introVue: boolean;
   profil: Profil | null;
   objectifMin: number;
@@ -32,15 +30,15 @@ export interface Etat {
   suivi: Suivi;
   historique: EntreeHistorique[];
   rappels: ReglageRappels;
-  /** Par sport, seules les séances après cette date servent à proposer une nouvelle allure. */
-  decisionsAllure: Partial<Record<SportAllure, string>>;
+  /** Taille du texte : 1 normale, 2 grande, 3 très grande. */
+  taille: 1 | 2 | 3;
 }
 
 export const ETAT_INITIAL: Etat = {
-  version: 1, programme: 2, introVue: false, profil: null, objectifMin: CONFIG.marathon.objectifMin,
+  version: 1, programme: 3, introVue: false, profil: null, objectifMin: CONFIG.marathon.objectifMin,
   seances: { ...CONFIG.seancesParSemaine },
   ajustements: {}, verrouillees: {}, conservees: {}, suivi: {}, historique: [],
-  rappels: { actif: null, heure: null }, decisionsAllure: {},
+  rappels: { actif: null, heure: null }, taille: 2,
 };
 
 /** Date de création du profil. Avant, l'app ne sait pas ce qui a été fait. */
@@ -158,62 +156,66 @@ export function noterSeance(e: Etat, plan: Semaine[], seance: Seance, suivi: Sui
   return refaireGardees({ ...base, suivi: nouveau }, n, date);
 }
 
-/** Dernier jour des semaines déjà validées : elles gardent leurs anciennes allures, donc ne servent plus à comparer. */
-const finDesValidees = (e: Etat, date: string): string =>
-  Object.values(e.verrouillees).reduce((a, s) => (s.fin > a ? s.fin : a), date);
-
-const NOMS_SPORTS: Record<SportAllure, string> = { course: 'Course', natation: 'Natation', velo: 'Vélo' };
-
-/** Accepter ou refuser une nouvelle allure. Rien ne change sans cette réponse. */
-export function repondreAllure(e: Etat, p: PropositionAllure, accepte: boolean, date: string): Etat {
-  if (!e.profil) return e;
-  return {
-    ...e,
-    profil: accepte ? profilAjuste(e.profil, p.sport, p.facteur) : e.profil,
-    decisionsAllure: { ...e.decisionsAllure, [p.sport]: accepte ? finDesValidees(e, date) : date },
-    historique: noter(e, date, null, 'allure', `${NOMS_SPORTS[p.sport]} : ${accepte ? `${p.avant} devient ${p.apres}` : `${p.avant} conservé`}`),
-  };
+/** Jours où une séance d'une semaine validée peut encore aller. `echange` : la séance qui prendrait sa place. */
+export function joursPossibles(e: Etat, seance: Seance, aujourdhui: string): { jour: number; date: string; echange: Seance | null }[] {
+  const semaine = e.verrouillees[Number(seance.id.slice(1, 3))];
+  if (!semaine || estJourJ(seance.type) || e.suivi[seance.id]) return [];
+  return [0, 1, 2, 3, 4, 5, 6].flatMap((jour) => {
+    const date = ajouterJours(semaine.debut, jour);
+    if (jour === seance.jour || date < aujourdhui || e.profil?.joursIndisponibles.includes(jour)) return [];
+    const surPlace = semaine.seances.filter((x) => x.jour === jour);
+    const echange = surPlace[0] ?? null;
+    // Pas d'échange avec une séance notée, ni vers un jour déjà passé.
+    if (surPlace.length > 1 || (echange && (e.suivi[echange.id] || seance.date < aujourdhui))) return [];
+    return deplacer(AJUSTEMENT_NEUTRE, semaine, seance.cle, jour).ok ? [{ jour, date, echange }] : [];
+  });
 }
 
-/** Revient aux allures de course calculées depuis le profil. */
-export function annulerCorrection(e: Etat, date: string): Etat {
-  if (!e.profil) return e;
-  const { coefAllure: _, ...profil } = e.profil;
+/** Change une séance de jour dans une semaine validée. Son contenu ne bouge pas, les autres semaines non plus. */
+export function changerJour(e: Etat, seance: Seance, jour: number, aujourdhui: string): Etat {
+  const n = Number(seance.id.slice(1, 3));
+  const choix = joursPossibles(e, seance, aujourdhui).find((x) => x.jour === jour);
+  if (!choix) return e;
+  const semaine = e.verrouillees[n]!;
+  const poser = (s: Seance, j: number): Seance => ({ ...s, jour: j, date: ajouterJours(semaine.debut, j) });
+  const seances = semaine.seances
+    .map((s) => (s.id === seance.id ? poser(s, jour) : s.id === choix.echange?.id ? poser(s, seance.jour) : s))
+    .sort((a, b) => a.jour - b.jour);
   return {
-    ...e, profil, decisionsAllure: { ...e.decisionsAllure, course: finDesValidees(e, date) },
-    historique: noter(e, date, null, 'allure', 'Course : retour aux allures du profil'),
+    ...e, verrouillees: { ...e.verrouillees, [n]: { ...semaine, seances } },
+    historique: noter(e, aujourdhui, n, 'modifiee', `${seance.titre} : ${JOURS[seance.jour]} vers ${JOURS[jour]}`),
   };
 }
 
 /** Changer d'objectif ou de profil recalcule tout ce qui n'est pas validé. */
 export function enregistrerProfil(e: Etat, profil: Profil, objectifMin: number, date: string): Etat {
   const change = e.profil !== null && e.objectifMin !== objectifMin;
-  const { coefAllure: _, ...neuf } = profil;
-  const pareil = (lire: (p: Profil) => unknown) => e.profil !== null && JSON.stringify(lire(e.profil)) === JSON.stringify(lire(profil));
-  // Une allure saisie à la main remplace la correction tirée des séances.
-  const memeCourse = pareil((p) => [p.reference, p.allureHabituelle]);
-  const coef = memeCourse ? e.profil?.coefAllure : undefined;
-  const decisionsAllure = { ...e.decisionsAllure };
-  if (e.profil && !memeCourse) decisionsAllure.course = finDesValidees(e, date);
-  if (e.profil && !pareil((p) => allureNage(p))) decisionsAllure.natation = finDesValidees(e, date);
-  if (e.profil && !pareil((p) => p.velo.vitesse ?? null)) decisionsAllure.velo = finDesValidees(e, date);
   return {
-    ...e, profil: coef ? { ...neuf, coefAllure: coef } : neuf, objectifMin, decisionsAllure,
+    ...e, profil, objectifMin,
     historique: change || !e.profil
-      ? noter(e, date, null, 'objectif', `Objectif marathon : ${Math.floor(objectifMin / 60)}h${String(objectifMin % 60).padStart(2, '0')}`)
+      ? noter(e, date, null, 'objectif', `Marathon de Rome en ${Math.floor(objectifMin / 60)} h ${String(objectifMin % 60).padStart(2, '0')}`)
       : e.historique,
   };
 }
 
 export const ajustementDe = (e: Etat, n: number): Ajustement => e.ajustements[n] ?? AJUSTEMENT_NEUTRE;
 
-/** L'ancien programme validé d'avance est rouvert ; les semaines où une séance est notée restent telles quelles. */
-function passerAuProgramme2(e: Etat): Etat {
+/**
+ * Avant la version 1.4.0, le programme partait des performances. Il part maintenant du but, 4h15 à Rome :
+ * tout est recalculé, sauf les semaines où une séance est déjà notée. Le renforcement musculaire disparaît.
+ */
+function passerAuProgramme3(e: Etat): Etat {
   const entamees = new Set(Object.keys(e.suivi).map((id) => Number(id.slice(1, 3))));
-  const garder = (n: number) => entamees.has(n);
+  const connue = (s: Seance) => s.type in NOMS_TYPES;
+  const verrouillees = Object.fromEntries(Object.entries(e.verrouillees).filter(([n]) => entamees.has(Number(n)))
+    .map(([n, s]) => [n, { ...s, seances: s.seances.filter(connue) }]));
+  const p = e.profil;
   return {
-    ...e, programme: 2,
-    verrouillees: sans(e.verrouillees, garder), ajustements: sans(e.ajustements, garder), conservees: sans(e.conservees, garder),
+    ...e, programme: 3, objectifMin: CONFIG.marathon.objectifMin, verrouillees, ajustements: {}, conservees: {},
+    profil: p && {
+      prenom: p.prenom, natation: { piscine: p.natation.piscine, allure100: p.natation.allure100 ?? null },
+      velo: { materiel: p.velo.materiel, vitesse: p.velo.vitesse ?? null }, joursIndisponibles: p.joursIndisponibles, creneau: p.creneau,
+    },
   };
 }
 
@@ -224,9 +226,9 @@ export function lireSauvegarde(texte: string): Etat | null {
     if (!x || typeof x !== 'object' || x.version !== 1) return null;
     const objets = [x.ajustements, x.verrouillees, x.suivi, x.seances];
     if (objets.some((o) => !o || typeof o !== 'object') || !Array.isArray(x.historique)) return null;
-    if (x.profil && (typeof x.profil.volumeHebdoKm !== 'number' || !x.profil.natation || !x.profil.velo || !Array.isArray(x.profil.joursIndisponibles))) return null;
-    const e: Etat = { ...ETAT_INITIAL, ...x } as Etat;
-    const actuel = x.programme === 2 ? e : passerAuProgramme2(e);
+    if (x.profil && (!x.profil.natation || !x.profil.velo || !Array.isArray(x.profil.joursIndisponibles))) return null;
+    const e: Etat = { ...ETAT_INITIAL, ...x, taille: x.taille === 1 || x.taille === 3 ? x.taille : 2 } as Etat;
+    const actuel = x.programme === 3 ? e : passerAuProgramme3(e);
     if (actuel.profil) genererPlan(contexteDe(actuel, actuel.profil, CONFIG.debut)); // doit pouvoir être calculée
     return actuel;
   } catch {

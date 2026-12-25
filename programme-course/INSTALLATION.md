@@ -1,6 +1,6 @@
 # Installer l'application sur ton Samsung
 
-Il te faut un téléphone sous Android 7 ou plus récent, et le fichier `plan-course-2027-v1.3.0.apk`.
+Il te faut un téléphone sous Android 7 ou plus récent, et le fichier `plan-course-2027-v1.4.0.apk`.
 
 ## 1. Récupérer le fichier
 
@@ -28,8 +28,8 @@ Ensuite, retire l'autorisation de l'étape 2 et réactive le Bloqueur automatiqu
 
 ## Recevoir les rappels
 
-1. Dans l'app, ouvre **Outils**, **Rappels**, **Activer les rappels**, puis accepte la demande d'Android.
-2. Touche **Faire un essai** et quitte l'app : une notification arrive en 10 secondes environ.
+1. Dans l'app, ouvre **Menu**, **Rappels**, **Oui, préviens-moi**, puis accepte la demande d'Android.
+2. Touche **Faire un essai** et quitte l'app : un message arrive en 10 secondes environ.
 
 Rien n'arrive ? Samsung met en veille les applications peu ouvertes. Va dans **Paramètres**, **Batterie**, **Limites d'utilisation en arrière-plan**, **Applications jamais en veille**, et ajoute **Plan Course 2027**. Les noms changent un peu selon la version.
 
@@ -37,8 +37,8 @@ Rien n'arrive ? Samsung met en veille les applications peu ouvertes. Va dans **P
 
 Installe le nouvel APK par-dessus l'ancien : tes données restent. Si Android refuse (« conflit avec un package existant »), le nouvel APK a été signé avec une autre clé. Dans ce cas :
 
-1. Dans l'app, ouvre **Outils**, **Tes données**, **Copier ma sauvegarde**, puis colle le texte dans une note.
+1. Dans l'app, ouvre **Menu**, **Sauvegarde**, **Copier ma sauvegarde**, puis colle le texte dans une note. (Avant la version 1.4.0 : **Outils**, **Tes données**.)
 2. Désinstalle l'ancienne version, installe la nouvelle.
-3. Dans **Outils**, **Restaurer une sauvegarde**, colle le texte.
+3. Dans **Menu**, **Sauvegarde**, **Remettre une sauvegarde**, colle le texte.
 
 **Désinstaller l'application efface toutes ses données.** Fais toujours une sauvegarde avant.

@@ -4,7 +4,7 @@ import type { Cle, Phase, TypeSeance } from './types';
 export interface APlacer { cle: Cle; type: TypeSeance; fixe?: number }
 
 const PREFERES: Record<Phase, Partial<Record<Cle, number>>> = {
-  A: { qualite: 1, natation: 2, footing: 4, extra: 3, longue: 6 },
+  A: { qualite: 1, natation: 2, velo: 2, footing: 4, extra: 3, longue: 6 },
   B: { footing: 1, natation: 3, velo: 5, extra: 6 },
   C: { natation: 1, velo: 2, footing: 3, natation2: 4, velo_long: 5, longue: 6 },
 };
@@ -81,7 +81,7 @@ export function interdit(type: TypeSeance, jour: number, jourCourse: number | nu
   if (jourCourse === null || estJourJ(type)) return null;
   if (jour === jourCourse) return 'C\'est le jour de ta course.';
   if (jour > jourCourse) return 'Après la course, place au repos.';
-  if (estIntense(type) && jour >= jourCourse - 2) return 'Pas de séance intense dans les deux jours avant une course.';
+  if (estIntense(type) && jour >= jourCourse - 2) return 'Rien de dur dans les deux jours avant une course.';
   if (estExigeante(type) && jour >= jourCourse - 2) return 'Pas de séance longue juste avant une course.';
   return null;
 }

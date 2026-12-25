@@ -1,36 +1,27 @@
 export type Phase = 'A' | 'B' | 'C';
 export type TypeSemaine = 'charge' | 'allegee' | 'affutage' | 'course' | 'recuperation';
-export type Sport = 'course' | 'natation' | 'velo' | 'brick' | 'renfo';
+export type Sport = 'course' | 'natation' | 'velo' | 'brick';
 export type Intensite = 'facile' | 'moderee' | 'intense' | 'course';
 
 export type TypeSeance =
   | 'footing' | 'fractionne' | 'allure_semi' | 'allure_marathon' | 'longue'
   | 'natation' | 'natation_series' | 'eau_libre'
   | 'velo_facile' | 'velo_intensite' | 'velo_long' | 'brick'
-  | 'mobilite' | 'marathon' | 'half';
+  | 'marathon' | 'half';
 
 /** Emplacement d'une séance dans la semaine : stable même si son type change. */
 export type Cle = 'longue' | 'qualite' | 'footing' | 'extra' | 'natation' | 'natation2' | 'velo' | 'velo_long' | 'jour_j';
 
-export type NiveauNatation = 25 | 100 | 500 | 1000;
 export type MaterielVelo = 'route' | 'home_trainer' | 'aucun';
 export type Creneau = 'matin' | 'midi' | 'soir';
 
+/** Les contraintes de la vie de tous les jours. Aucune performance : le programme part du but. */
 export interface Profil {
   prenom: string;
-  sortiesParSemaine: number;
-  /** Allure habituelle en secondes par km. */
-  allureHabituelle: number;
-  /** Correction tirée des séances notées : 0,97 = 3 % plus vite. 1 si absente. */
-  coefAllure?: number;
-  longueRecenteKm: number;
-  /** Volume hebdomadaire habituel en km (estimé si non renseigné). */
-  volumeHebdoKm: number;
-  reference: { distance: '10k' | 'semi'; secondes: number } | null;
-  /** desJanvier : natation occasionnelle avant Rome. allure100 : secondes aux 100 m, estimées si absentes. */
-  natation: { continu: NiveauNatation; piscine: boolean; desJanvier: boolean; allure100?: number | null };
-  /** vitesse : km/h en sortie d'endurance, 25 si absente. */
-  velo: { heures: number; materiel: MaterielVelo; vitesse?: number | null };
+  /** allure100 : temps voulu aux 100 m, en secondes. */
+  natation: { piscine: boolean; allure100?: number | null };
+  /** vitesse : km/h voulus en sortie longue. */
+  velo: { materiel: MaterielVelo; vitesse?: number | null };
   /** 0 = lundi ... 6 = dimanche */
   joursIndisponibles: number[];
   creneau: Creneau;

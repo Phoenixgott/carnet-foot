@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import { SEMAINE_HALF, SEMAINE_MARATHON } from './calendrier';
+import { allureClaire, dureeClaire, titreClair } from './clair';
 import { ajouterJours } from './dates';
 import { detailSeance, estJourJ } from './seances';
 import type { Creneau, Semaine, Suivi } from './types';
@@ -29,20 +30,21 @@ export function rappelsAProgrammer(plan: Semaine[], suivi: Suivi, heure: string,
       if (estJourJ(x.type)) {
         liste.push({
           id: s.numero * 10 + 8, quand: `${ajouterJours(x.date, -1)}T18:00`,
-          titre: `Demain : ${x.titre}`, texte: 'Prépare ta tenue, ton dossard et ton petit déjeuner. Couche-toi tôt.',
+          titre: `Demain : ${titreClair(x)}`, texte: 'Prépare ta tenue, ton dossard et ton petit déjeuner. Couche-toi tôt.',
         });
       } else if (!suivi[x.id]) parJour.set(x.jour, [...(parJour.get(x.jour) ?? []), x]);
     }
     for (const [jour, seances] of parJour) {
       liste.push({
         id: s.numero * 10 + jour, quand: `${ajouterJours(s.debut, jour)}T${heure}`,
-        titre: seances.map((x) => x.titre).join(' et '), texte: seances.map(detailSeance).join(' ; '),
+        titre: `Aujourd'hui : ${seances.map((x) => titreClair(x).toLowerCase()).join(' et ')}`,
+        texte: seances.map((x) => allureClaire(detailSeance(x)).replace(/\d+h\d\d/g, dureeClaire)).join(' ; '),
       });
     }
     if (s.numero !== SEMAINE_MARATHON && s.numero !== SEMAINE_HALF) {
       liste.push({
         id: s.numero * 10 + 9, quand: `${s.fin}T19:00`,
-        titre: `Bilan de la semaine ${s.numero}`, texte: 'Note ce que tu as fait, puis regarde la semaine suivante.',
+        titre: 'Ta semaine est finie', texte: 'Dis-moi ce que tu as fait, puis regarde la semaine prochaine.',
       });
     }
   }

@@ -21,28 +21,28 @@ export function versionsApresRefus(motif: Motif, actuel: Ajustement | undefined,
   const allegee: PropositionVersion = motif === 'temps' || motif === 'autre'
     ? {
       version: 'allegee', titre: 'Plus légère',
-      description: nb > 2 ? 'Une séance en moins et 15 % de volume en moins. Les séances clés restent.' : '15 % de volume en moins.',
+      description: nb > 2 ? 'Une séance en moins, et des séances un peu plus courtes.' : 'Des séances un peu plus courtes.',
       ajustement: { ...base, version: 'allegee', facteur: reduire(0.85), nbSeances: nb > 2 ? nbTotal - 1 : nbTotal },
     }
     : {
       version: 'allegee', titre: motif === 'douleur' ? 'Très allégée' : 'Plus légère',
       description: motif === 'douleur'
-        ? '40 % de volume en moins, aucune intensité, et pas de hausse la semaine suivante.'
-        : '30 % de volume en moins, aucune intensité, et pas de hausse la semaine suivante.',
+        ? 'Presque deux fois moins d\'entraînement, rien de rapide, et la semaine suivante n\'augmente pas.'
+        : 'Un tiers d\'entraînement en moins, rien de rapide, et la semaine suivante n\'augmente pas.',
       ajustement: { ...base, version: 'allegee', facteur: reduire(motif === 'douleur' ? 0.6 : 0.7), sansIntensite: true, gel: true },
     };
 
   if (motif === 'douleur') {
     return [{
       version: 'sans_impact', titre: 'Sans course à pied',
-      description: 'Les courses deviennent du vélo, de la natation ou du renforcement, plus court et sans intensité.',
+      description: 'La course est remplacée par du vélo ou de la natation, en plus court et sans forcer.',
       ajustement: { ...base, types: {}, version: 'sans_impact', facteur: reduire(0.7), sansIntensite: true, gel: true },
     }, allegee];
   }
   const decalee: PropositionVersion = {
     version: 'decalee', titre: 'Décalée en fin de semaine',
     description: motif === 'fatigue'
-      ? 'Trois jours de repos d\'abord, puis les séances, sans intensité.'
+      ? 'Trois jours de repos d\'abord, puis les séances, sans rien de rapide.'
       : 'Rien lundi ni mardi : les séances passent en fin de semaine.',
     ajustement: {
       ...base, version: 'decalee',
@@ -98,10 +98,10 @@ export const retirerSeance = (a: Ajustement, cle: Cle): Ajustement => ({ ...a, r
 
 /** Types proposés en remplacement, selon la phase et la place de la séance. */
 export function typesPossibles(phase: Phase, cle: Cle, actuel: TypeSeance): TypeSeance[] {
-  if (phase === 'B') return (['footing', 'natation', 'velo_facile', 'mobilite'] as TypeSeance[]).filter((t) => t !== actuel);
+  if (phase === 'B') return (['footing', 'natation', 'velo_facile'] as TypeSeance[]).filter((t) => t !== actuel);
   const t: TypeSeance[] = phase === 'A'
-    ? ['footing', 'fractionne', 'allure_semi', 'allure_marathon', 'natation', 'velo_facile', 'mobilite']
-    : ['footing', 'natation', 'natation_series', 'eau_libre', 'velo_facile', 'velo_intensite', 'mobilite'];
+    ? ['footing', 'fractionne', 'allure_semi', 'allure_marathon', 'natation', 'velo_facile']
+    : ['footing', 'natation', 'natation_series', 'eau_libre', 'velo_facile', 'velo_intensite'];
   if (cle === 'longue') t.unshift('longue');
   if (cle === 'velo_long') t.unshift('velo_long', 'brick');
   return t.filter((x) => x !== actuel);

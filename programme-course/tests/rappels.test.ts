@@ -11,8 +11,8 @@ describe('rappels', () => {
   test('un rappel par jour de séance, avec la distance et l\'allure', () => {
     const s = plan[0]!.seances[0]!;
     const r = calculer().find((x) => x.quand === `${s.date}T17:30`)!;
-    expect(r.titre).toBe(s.titre);
-    expect(r.texte).toMatch(/km, .*\d:\d\d\/km$/);
+    expect(r.titre).toBe(`Aujourd'hui : ${s.titre.toLowerCase()}`);
+    expect(r.texte).toMatch(/km, .*\d min( \d\d)? par km$/);
     for (const x of plan[0]!.seances) expect(calculer().filter((q) => q.quand === `${x.date}T17:30`)).toHaveLength(1);
   });
   test('dans l\'ordre, sans passé, six semaines au plus, identifiants uniques', () => {
@@ -29,7 +29,7 @@ describe('rappels', () => {
     expect(calculer(suivi).some((r) => r.quand.startsWith(`${s.date}T17:30`))).toBe(false);
   });
   test('bilan le dimanche soir', () => {
-    expect(calculer().find((r) => r.quand === '2027-01-17T19:00')!.titre).toBe('Bilan de la semaine 1');
+    expect(calculer().find((r) => r.quand === '2027-01-17T19:00')!.titre).toBe('Ta semaine est finie');
   });
   test('courses : la veille à 18 h, rien le jour même', () => {
     const l = calculer({}, '2027-03-08T06:00');

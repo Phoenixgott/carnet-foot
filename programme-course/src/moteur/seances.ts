@@ -8,9 +8,9 @@ import { composerNage, continuNatation } from './natation';
 import type { Cle, Intensite, Profil, Seance, Sport, TypeSeance } from './types';
 
 export const NOMS_TYPES: Record<TypeSeance, string> = {
-  footing: 'Footing', fractionne: 'Fractionné court', allure_semi: 'Allure semi', allure_marathon: 'Allure marathon', longue: 'Sortie longue',
-  natation: 'Natation', natation_series: 'Natation, séries', eau_libre: 'Natation en eau libre', velo_facile: 'Vélo facile', velo_intensite: 'Vélo avec intensité',
-  velo_long: 'Sortie longue à vélo', brick: 'Enchaînement vélo + course', mobilite: 'Mobilité et renforcement',
+  footing: 'Footing tranquille', fractionne: 'Course avec accélérations', allure_semi: 'Course à bon rythme', allure_marathon: 'Course au rythme du marathon', longue: 'Longue sortie à pied',
+  natation: 'Natation', natation_series: 'Natation en plusieurs fois', eau_libre: 'Natation en plein air', velo_facile: 'Vélo tranquille', velo_intensite: 'Vélo plus sportif',
+  velo_long: 'Longue sortie à vélo', brick: 'Vélo puis course à pied',
   marathon: CONFIG.marathon.nom, half: CONFIG.half.nom,
 };
 
@@ -18,14 +18,14 @@ const SPORTS: Record<TypeSeance, Sport> = {
   footing: 'course', fractionne: 'course', allure_semi: 'course', allure_marathon: 'course', longue: 'course',
   natation: 'natation', natation_series: 'natation', eau_libre: 'natation',
   velo_facile: 'velo', velo_intensite: 'velo', velo_long: 'velo', brick: 'brick',
-  mobilite: 'renfo', marathon: 'course', half: 'brick',
+  marathon: 'course', half: 'brick',
 };
 
 const INTENSITES: Record<TypeSeance, Intensite> = {
   footing: 'facile', fractionne: 'intense', allure_semi: 'intense', allure_marathon: 'intense', longue: 'moderee',
   natation: 'facile', natation_series: 'facile', eau_libre: 'facile',
   velo_facile: 'facile', velo_intensite: 'intense', velo_long: 'moderee', brick: 'moderee',
-  mobilite: 'facile', marathon: 'course', half: 'course',
+  marathon: 'course', half: 'course',
 };
 
 export const sportDe = (t: TypeSeance): Sport => SPORTS[t];
@@ -73,7 +73,7 @@ function repartir(km: number, bloc: Bloc, a: AlluresPlan, partFacile: number): {
 /** Fabrique une séance complète (textes compris) à partir de son type et de sa dose. Chaque étape a son temps et son allure. */
 export function creerSeance(cle: Cle, type: TypeSeance, dose: Dose, c: ContexteSeance, jour = 0): Seance {
   const { info, profil } = c;
-  const a = alluresDuPlan(profil, c.objectifMin);
+  const a = alluresDuPlan(c.objectifMin);
   const v = vitessesVelo(profil);
   const n = info.numPhase;
   const reduite = info.type !== 'charge';
@@ -119,7 +119,7 @@ export function creerSeance(cle: Cle, type: TypeSeance, dose: Dose, c: ContexteS
         s.consigne = 'Très lentement. Si les jambes sont encore raides, remplace par 30 min de marche.';
         break;
       }
-      s.consigne = 'Allure facile du début à la fin, sans accélérer sur les derniers kilomètres.';
+      s.consigne = 'Tranquille du début à la fin, sans accélérer sur les derniers kilomètres.';
       s.etapes = [temps(s.dureeMin, a.facile)];
       if (info.type === 'course' && !c.sansIntensite) {
         s.consigne = 'Court et souple : il s\'agit seulement de garder du rythme.';
@@ -127,13 +127,13 @@ export function creerSeance(cle: Cle, type: TypeSeance, dose: Dose, c: ContexteS
         else s.etapes = [temps(Math.max(5, s.dureeMin - 5), a.facile), `Pour finir : 4 × 20 s à ${f(a.semi)}, 55 s à ${f(a.recup)} entre chaque`];
       } else if (info.phase === 'A' && cle === 'qualite' && !c.sansIntensite && s.dureeMin >= 25) {
         s.etapes = [temps(s.dureeMin - 7, a.facile), `6 × 20 s à ${f(a.vite)}, 50 s à ${f(a.recup)} entre chaque`];
-        s.consigne = 'Les accélérations sont courtes et relâchées. Elles préparent le fractionné de la semaine suivante.';
+        s.consigne = 'Les accélérations sont courtes et sans forcer. Elles préparent la semaine suivante.';
       }
       break;
     }
     case 'fractionne': {
       viser(a.vite);
-      s.consigne = 'Tiens la même allure sur toutes les répétitions. Si tu ralentis de plus de 10 s/km, arrête-toi là.';
+      s.consigne = 'Cours à la même vitesse à chaque fois. Si tu n\'y arrives plus, arrête là et rentre tranquillement.';
       const blocs = n >= 6 && !reduite
         ? { nb: s.kmCourse < 6 ? 6 : 8, sec: Math.round((a.vite * 0.4) / 5) * 5, repos: 75, dist: 400 }
         : reduite ? { nb: 8, sec: 60, repos: 60, dist: 0 } : { nb: s.kmCourse < 6 ? 10 : 16, sec: 30, repos: 30, dist: 0 };
@@ -154,25 +154,25 @@ export function creerSeance(cle: Cle, type: TypeSeance, dose: Dose, c: ContexteS
     }
     case 'allure_semi': {
       viser(a.semi);
-      s.consigne = 'Allure soutenue mais régulière. Elle rend l\'allure marathon plus confortable.';
+      s.consigne = 'Un rythme soutenu mais régulier. Ensuite, le rythme du marathon te paraîtra plus facile.';
       enBlocs({ nb: 3, min: reduite ? 5 : n >= 7 ? 10 : n >= 5 ? 8 : 6, allure: a.semi, recup: 2 }, 0.45);
       break;
     }
     case 'allure_marathon': {
       viser(a.marathon);
-      s.consigne = 'C\'est l\'allure du jour J : ni plus vite, ni plus lentement. Mémorise-la.';
+      s.consigne = 'C\'est le rythme du grand jour : ni plus vite, ni plus lentement. Apprends à le sentir.';
       enBlocs({ nb: 2, min: info.type === 'charge' ? 15 : 8, allure: a.marathon, recup: 3 }, 0.45);
       break;
     }
     case 'longue': {
       s.etapes = [temps(s.dureeMin, a.facile)];
       s.consigne = s.dureeMin >= 75
-        ? 'Allure régulière. Bois et mange un peu toutes les 30 min, avec les produits prévus pour la course.'
-        : 'Allure régulière du début à la fin.';
+        ? 'Garde le même rythme. Bois et mange un peu toutes les 30 min, avec ce que tu prendras le jour de la course.'
+        : 'Garde le même rythme du début à la fin.';
       if (info.phase === 'A' && !c.sansIntensite && n >= 4 && info.type !== 'course') {
         const [nb, min] = reduite ? [2, 6] : n === 5 ? [3, 8] : n === 6 ? [3, 10] : [2, 20];
         enBlocs({ nb: nb!, min: min!, allure: a.marathon, recup: 3 }, 0.6);
-        s.consigne = 'L\'allure marathon arrive en fin de sortie, sur des jambes déjà fatiguées. Bois et mange un peu toutes les 30 min.';
+        s.consigne = 'Le rythme du marathon arrive à la fin, quand les jambes sont déjà fatiguées : c\'est voulu. Bois et mange un peu toutes les 30 min.';
       }
       break;
     }
@@ -186,11 +186,11 @@ export function creerSeance(cle: Cle, type: TypeSeance, dose: Dose, c: ContexteS
       s.cible = `${formatAllure(d.allure)}/100 m`;
       s.consigne = type === 'eau_libre'
         ? 'Jamais seul : zone surveillée ou accompagnateur, bouée et combinaison. Lève la tête toutes les 8 à 10 respirations. Si ce n\'est pas possible, fais la séance en piscine.'
-        : info.phase === 'A' ? 'Natation facile, de temps en temps : elle délasse les jambes et entretient la technique. À sauter sans regret si tu manques de temps.'
+        : info.phase === 'A' ? 'Natation facile, de temps en temps : elle repose les jambes. À sauter sans regret si tu manques de temps.'
           : doux ? 'Nage douce, pour détendre les jambes.'
-            : type === 'natation_series' ? 'Même temps sur chaque répétition. Souffle longuement dans l\'eau.'
-              : 'Pars lentement : l\'allure doit être la même au début et à la fin du bloc.';
-      if (!profil.natation.piscine && type !== 'eau_libre') s.consigne = 'Il te faut un accès à une piscine ou à un plan d\'eau surveillé : cette séance prépare les 1,9 km du half.';
+            : type === 'natation_series' ? 'Nage à la même vitesse à chaque fois. Souffle longuement dans l\'eau.'
+              : 'Pars lentement, pour finir aussi vite que tu as commencé.';
+      if (!profil.natation.piscine && type !== 'eau_libre') s.consigne = 'Il te faut un accès à une piscine ou à un plan d\'eau surveillé : cette séance prépare les 1,9 km du triathlon.';
       break;
     }
     case 'velo_facile':
@@ -225,8 +225,8 @@ export function creerSeance(cle: Cle, type: TypeSeance, dose: Dose, c: ContexteS
         s.cible = formatVitesse(roule);
       }
       s.consigne = type === 'velo_facile'
-        ? 'Tout en souplesse, sur terrain plat si possible.'
-        : type === 'velo_intensite' ? 'Garde la même vitesse sur tous les blocs. En côte ou face au vent, elle baisse : c\'est normal.'
+        ? `Tout en souplesse, sur terrain plat si possible.${info.phase === 'A' ? ' Le vélo repose les jambes entre deux courses.' : ''}`
+        : type === 'velo_intensite' ? 'Garde le même effort à chaque fois. En côte ou face au vent, tu iras moins vite : c\'est normal.'
           : 'Mange un peu toutes les 30 min et bois à chaque quart d\'heure, comme le jour de la course.';
       if (type === 'brick') {
         s.kmCourse = Math.max(1, arrondi((course * 60) / a.facile, 0.5));
@@ -239,16 +239,6 @@ export function creerSeance(cle: Cle, type: TypeSeance, dose: Dose, c: ContexteS
       if (profil.velo.materiel === 'home_trainer' && velo > 75) s.consigne += ' Sur home trainer, tu peux raccourcir de 15 %.';
       break;
     }
-    case 'mobilite':
-      if (info.phase === 'B') {
-        s.titre = 'Marche et mobilité douce';
-        s.consigne = 'Pas de renforcement cette semaine : les muscles se réparent.';
-        s.etapes = [`${formatDuree(Math.max(10, s.dureeMin - 10))} de marche`, '10 min de mobilité des hanches et des chevilles'];
-        break;
-      }
-      s.consigne = 'Au poids du corps et sans douleur. Ce renforcement protège des blessures.';
-      s.etapes = ['Gainage : 3 × 30 à 45 s, 30 s de repos', 'Fentes, montées sur mollets, pont : 3 × 10', 'Mobilité des hanches et des chevilles : 5 min'];
-      break;
     case 'marathon': {
       s.kmCourse = CONFIG.marathon.km;
       s.dureeMin = c.objectifMin;
@@ -270,7 +260,7 @@ export function creerSeance(cle: Cle, type: TypeSeance, dose: Dose, c: ContexteS
     }
     case 'half': {
       s.mNatation = CONFIG.half.natationM; s.kmVelo = CONFIG.half.veloKm; s.kmCourse = CONFIG.half.courseKm;
-      const etapes = passagesHalf(profil);
+      const etapes = passagesHalf(profil, c.objectifMin);
       s.dureeMin = Math.round(etapes.at(-1)!.cumul);
       s.consigne = 'Objectif : terminer. Retiens-toi à vélo, et marche aux ravitaillements si besoin.';
       s.etapes = etapes.map((e) => `${e.nom} : ${e.allure ? `${e.allure}, ` : ''}${formatDuree(e.minutes)}${e.limite ? ` (limite ${formatDuree(e.limite)} depuis le départ)` : ''}`);

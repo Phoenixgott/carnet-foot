@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.4.0 (25/12/2026)
+
+L'app est refaite pour être plus belle et plus simple, et le programme part maintenant du but.
+
+- Nouveau dessin : Krikri avance dans le paysage, de Rome au lac du Der ; une tulipe pousse avec les séances ; nouvelle icône.
+- Texte plus gros, en trois tailles au choix, et gros boutons. Une police conçue pour être facile à lire.
+- Des mots simples : « 6 min 45 par km » au lieu de « 6:45/km », et chaque étape de la séance expliquée.
+- Noter une séance en deux gestes : « C'est fait », puis un visage.
+- « Pas possible aujourd'hui » propose tout de suite un autre jour.
+- Le programme est calculé pour 4h15 à Rome, puis pour finir le triathlon L. Plus aucune question sur les performances, plus de test de l'objectif ni de correction des vitesses.
+- Plus de renforcement musculaire : 3 courses par semaine et une séance qui alterne vélo et piscine.
+- En venant d'une version plus ancienne, les semaines sans séance notée sont recalculées. Les séances notées sont gardées.
+- Corrigé : avant le départ, l'app demandait de valider plusieurs semaines d'affilée.
+
 ## 1.3.0 (25/12/2026)
 
 - Rappels sur le téléphone : une notification les jours de séance avec la distance et l'allure, la veille des deux courses, et un bilan le dimanche soir. Heure au choix, essai et arrêt dans Outils. Facultatifs.

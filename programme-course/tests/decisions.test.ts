@@ -9,7 +9,7 @@ const p = profil();
 const avec = (ajustements: Record<number, Ajustement>, c = {}) => genererPlan(contexte(p, { ajustements, ...c }));
 const normal = genererPlan(contexte(p));
 /** Après une coupure (volume quasi nul), le moteur repart à 70 % de la base : c'est le seuil toléré ici. */
-const REPRISE = { A: 0.7 * 30, C: 120 };
+const REPRISE = { A: 0.7 * 32, C: 120 };
 const pasDeSaut = (plan: Semaine[]) => {
   for (const phase of ['A', 'C'] as const) {
     const s = plan.filter((x) => x.phase === phase);
@@ -92,20 +92,25 @@ describe('modifier', () => {
     expect(plan[2]!.seances).toHaveLength(4);
     expect(plan[2]!.seances.every((x) => x.jour !== 6)).toBe(true);
   });
+  test('douleur sans vélo ni piscine : du repos, pas de séance inventée', () => {
+    const q = profil({ natation: { piscine: false }, velo: { materiel: 'aucun' } });
+    const v = versionsApresRefus('douleur', undefined, normal[4]!)[0]!;
+    expect(genererPlan(contexte(q, { ajustements: { 5: v.ajustement } }))[4]!.seances).toEqual([]);
+  });
   test('changer un type recalcule les charges sans dépasser le plafond', () => {
-    for (const type of ['footing', 'velo_facile', 'mobilite', 'allure_marathon'] as const) {
-      const r = changerType(AJUSTEMENT_NEUTRE, normal[4]!, 'natation', type);
+    for (const type of ['footing', 'velo_facile', 'natation', 'allure_marathon'] as const) {
+      const r = changerType(AJUSTEMENT_NEUTRE, normal[4]!, 'velo', type);
       const plan = avec({ 5: (r as { ajustement: Ajustement }).ajustement });
-      expect(plan[4]!.seances.find((x) => x.cle === 'natation')!.type).toBe(type);
+      expect(plan[4]!.seances.find((x) => x.cle === 'velo')!.type).toBe(type);
       pasDeSaut(plan);
     }
   });
 });
 
 describe('suivi réel', () => {
-  test('une semaine validée ne bouge plus, même si le profil change', () => {
+  test('une semaine validée ne bouge plus, même si le but change', () => {
     const fige = normal[0]!;
-    const plan = genererPlan(contexte(profil({ volumeHebdoKm: 40 }), { verrouillees: { 1: fige } }));
+    const plan = genererPlan(contexte(p, { objectifMin: 240, verrouillees: { 1: fige } }));
     expect(plan[0]).toEqual(fige);
     expect(plan[1]!.kmCourse).toBeLessThanOrEqual(fige.kmCourse * 1.1);
   });

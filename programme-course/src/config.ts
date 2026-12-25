@@ -10,25 +10,20 @@ export const NOM_APP: string = app.appName;
 /** Le héros de l'app. L'alias s'affiche dans l'intro et sur la carte de niveau. */
 export const PERSONNAGE = { prenom: 'Christophe', alias: 'Krikri la Tulipe' } as const;
 
-/** Ce que l'athlète a déjà donné : affiché à l'accueil au lieu d'être redemandé. */
-export const BASE = { sortiesParSemaine: 3, depuis: '2026-12-15' } as const;
-
 export const CONFIG = {
   /** Premier jour du programme : doit être un lundi. */
   debut: '2027-01-11',
   marathon: {
     nom: 'Marathon de Rome',
-    lieu: 'Rome',
     date: '2027-03-14',
     km: 42.195,
-    /** Objectif par défaut, en minutes (4h15). */
+    /** Le temps voulu, en minutes (4h15). Toutes les vitesses de course en découlent. */
     objectifMin: 255,
-    /** Objectifs de repli proposés si le premier est hors de portée (4h30, 4h45). */
-    replisMin: [270, 285],
   },
   half: {
-    nom: 'Openlakes Champagne (Half)',
-    lieu: 'Lac du Der',
+    nom: 'Triathlon L du lac du Der',
+    /** Nom officiel, pour l'inscription. */
+    officiel: 'Openlakes Champagne Half',
     date: '2027-06-19',
     natationM: 1900,
     veloKm: 90,
@@ -37,6 +32,11 @@ export const CONFIG = {
     /** Temps limites de l'organisateur, en minutes depuis le départ : natation, natation + vélo, total. */
     limitesMin: [70, 360, 480],
   },
+  /**
+   * Ce que demande le but, le même pour tous : le programme ne regarde jamais les performances.
+   * Marathon : de 32 à 48 km de course par semaine (45 en 3 sorties, car celles de semaine restent sous 1h15). Triathlon : première nage de 100 m, premier long vélo de 35 km.
+   */
+  programme: { departKm: 32, departLongueKm: 15, picKm: 48, departNageM: 100, departVeloKm: 35 },
   seancesParSemaine: { A: 4, C: 5 },
   /** Avant Rome : une natation toutes les N semaines. */
   natationToutesLes: 2,
@@ -48,8 +48,6 @@ export const CONFIG = {
   hausseMaxHalf: 0.15,
   /** Part de la semaine réservée à la course longue quand le volume est petit. */
   partLongueHalf: 0.22,
-  /** Correction des allures : au moins 3 séances notées en 28 jours (49 à vélo, où peu de sorties sont comparables), un écart net et un ressenti cohérent ; 3 % au plus à la fois. */
-  ajustementAllure: { seances: 3, jours: { course: 28, natation: 28, velo: 49 }, ecart: { course: 0.03, natation: 0.07, velo: 0.06 }, correction: 0.03, facile: 5, dur: 6 },
   /** Rappels programmés à l'avance, en jours. Recalculés à chaque ouverture de l'app. */
   rappelsJours: 42,
   semaineAllegee: 0.725, // -27,5 %, au milieu de la fourchette -25 / -30 %

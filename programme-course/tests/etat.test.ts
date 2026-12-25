@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ETAT_INITIAL, type Etat, accepterOubliees, annulerCorrection, bilansAFaire, enregistrerProfil, lireSauvegarde, noterReste, noterSeance, planDe, refuser, repondreAllure, rouvrir, valider } from '../src/etat';
-import { alluresDuPlan } from '../src/moteur/allures';
-import type { PropositionAllure } from '../src/moteur/ajustement';
+import { ETAT_INITIAL, type Etat, accepterOubliees, bilansAFaire, enregistrerProfil, lireSauvegarde, noterReste, noterSeance, planDe, refuser, rouvrir, valider } from '../src/etat';
 import { versionsApresRefus } from '../src/moteur/decisions';
 import { calculerProgression } from '../src/moteur/progression';
 import { profil } from './outils';
@@ -15,17 +13,35 @@ const validerJusqua = (n: number, date = J) => {
 };
 const fait = { statut: 'fait', ressenti: 5, km: null, minutes: null, noteLe: J } as const;
 
-describe('passage à la version 1.2.0', () => {
-  test('l\'ancien programme validé est rouvert, sauf la semaine où une séance est notée', () => {
+describe('passage à la version 1.4.0', () => {
+  /** Une sauvegarde de la 1.3.0 : profil de performances, objectif de repli, renforcement validé. */
+  const ancienne = () => {
     let e = validerJusqua(3);
-    const s1 = e.verrouillees[1]!;
-    e = noterSeance(e, planDe(e, J), s1.seances[0]!, fait, J);
-    const { programme: _, ...ancien } = e;
-    const lue = lireSauvegarde(JSON.stringify(ancien))!;
-    expect(Object.keys(lue.verrouillees)).toEqual(['1']);
+    e = noterSeance(e, planDe(e, J), e.verrouillees[1]!.seances[0]!, fait, J);
+    const gym = { ...e.verrouillees[1]!.seances[1]!, id: 'S01-extra', cle: 'extra', type: 'mobilite', sport: 'renfo', titre: 'Mobilité et renforcement' };
+    const { taille: _, ...reste } = e;
+    return JSON.stringify({
+      ...reste, programme: 2, objectifMin: 270, decisionsAllure: {},
+      verrouillees: { ...e.verrouillees, 1: { ...e.verrouillees[1]!, seances: [...e.verrouillees[1]!.seances, gym] } },
+      profil: { ...e.profil!, volumeHebdoKm: 20, longueRecenteKm: 9, allureHabituelle: 450, coefAllure: 0.97, natation: { continu: 25, piscine: true, desJanvier: false }, velo: { heures: 0, materiel: 'route' } },
+    });
+  };
+  test('le programme est refait à partir du but, 4h15, sans performances ni renforcement', () => {
+    const lue = lireSauvegarde(ancienne())!;
+    expect([lue.programme, lue.objectifMin, lue.taille]).toEqual([3, 255, 2]);
+    expect(Object.keys(lue.profil!).sort()).toEqual(['creneau', 'joursIndisponibles', 'natation', 'prenom', 'velo']);
+    expect(Object.keys(lue.verrouillees)).toEqual(['1']); // une séance y est notée
+    expect(lue.verrouillees[1]!.seances).toHaveLength(4);
     expect(Object.keys(lue.suivi)).toHaveLength(1);
-    expect(lue.programme).toBe(2);
-    expect(Object.keys(lireSauvegarde(JSON.stringify(e))!.verrouillees)).toEqual(['1', '2', '3']);
+    expect(planDe(lue, J).slice(1).map((s) => s.kmCourse)).toEqual(planDe(depart, J).slice(1).map((s) => s.kmCourse));
+    expect(lireSauvegarde(JSON.stringify(lue))).toEqual(lue);
+  });
+  test('changer de but refait les semaines pas encore acceptées', () => {
+    const e = validerJusqua(1);
+    const n = enregistrerProfil(e, e.profil!, 270, J);
+    expect(n.verrouillees).toEqual(e.verrouillees);
+    expect(planDe(n, J)[2]!.seances.map((s) => s.cible)).not.toEqual(planDe(e, J)[2]!.seances.map((s) => s.cible));
+    expect(n.historique.at(-1)).toMatchObject({ action: 'objectif', detail: 'Marathon de Rome en 4 h 30' });
   });
 });
 
@@ -144,34 +160,5 @@ describe('bilan des semaines passées', () => {
     expect(tout('sautee').historique.filter((h) => h.semaine === 3)).toHaveLength(1);
     expect(suite(tout('fait'))).toBe(suite(e));
     expect(suite(tout('sautee'))).toBeLessThan(suite(e));
-  });
-});
-
-describe('allures ajustées', () => {
-  const proposition: PropositionAllure = { sport: 'course', sens: 'plus_vite', facteur: 0.97, seances: 4, ressenti: 3, avant: '6:40/km', apres: '6:28/km' };
-  const facile = (e: Etat) => alluresDuPlan(e.profil!, 255).facile;
-  test('accepter change les semaines à venir, pas celles déjà validées', () => {
-    const e = validerJusqua(2);
-    const n = repondreAllure(e, proposition, true, '2027-01-20');
-    expect(facile(n)).toBeLessThan(facile(e));
-    expect(n.verrouillees).toEqual(e.verrouillees);
-    expect(planDe(n, '2027-01-20')[2]!.seances[0]!.cible).not.toBe(planDe(e, '2027-01-20')[2]!.seances[0]!.cible);
-    expect(n.decisionsAllure.course).toBe('2027-01-24');
-    expect(facile(annulerCorrection(n, '2027-01-21'))).toBe(facile(e));
-  });
-  test('refuser ne change rien et ne redemande pas pour les mêmes séances', () => {
-    const n = repondreAllure(depart, proposition, false, '2027-02-01');
-    expect(n.profil).toBe(depart.profil);
-    expect(n.decisionsAllure.course).toBe('2027-02-01');
-  });
-  test('un nouveau temps de référence remplace la correction, un autre réglage la garde', () => {
-    const n = repondreAllure(depart, proposition, true, '2027-02-01');
-    const { coefAllure: _, ...p } = n.profil!;
-    expect(enregistrerProfil(n, { ...p, prenom: 'Autre' }, 255, '2027-02-02').profil!.coefAllure).toBe(0.97);
-    expect(enregistrerProfil(n, { ...p, reference: { distance: '10k', secondes: 3000 } }, 255, '2027-02-02').profil!.coefAllure).toBeUndefined();
-  });
-  test('une sauvegarde de la version 1.2.0 s\'ouvre avec les nouveaux réglages par défaut', () => {
-    const { rappels: _, decisionsAllure: __, ...ancienne } = validerJusqua(1);
-    expect(lireSauvegarde(JSON.stringify(ancienne))).toEqual(validerJusqua(1));
   });
 });

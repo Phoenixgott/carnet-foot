@@ -1,7 +1,5 @@
-import '@fontsource/barlow/latin-400.css';
-import '@fontsource/barlow/latin-600.css';
-import '@fontsource/barlow-condensed/latin-600.css';
-import '@fontsource/barlow-condensed/latin-800.css';
+import '@fontsource-variable/atkinson-hyperlegible-next';
+import './ui/dessins.css';
 import './ui/style.css';
 import { createRoot } from 'react-dom/client';
 import { NOM_APP } from './config';

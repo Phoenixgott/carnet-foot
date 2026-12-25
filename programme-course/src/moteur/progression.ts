@@ -50,7 +50,7 @@ export function calculerProgression(semaines: Semaine[], suivi: Suivi): Progress
       badge('rome', 'Marathon de Rome', 'Ligne d\'arrivée franchie', a((x) => x.type === 'marathon')),
       badge('brick', 'Jambes de bois', 'Premier enchaînement vélo + course', a((x) => x.type === 'brick')),
       badge('lac', 'Eau libre', 'Première nage en eau libre', a((x) => x.type === 'eau_libre')),
-      badge('half', 'Finisher du Der', 'Half terminé', a((x) => x.type === 'half')),
+      badge('half', 'Finisher du Der', 'Triathlon L terminé', a((x) => x.type === 'half')),
     ],
   };
 }

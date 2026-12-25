@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { NOM_APP } from '../config';
-import { JOURS, formatDateCourte, isoLocal, jourSemaine } from '../moteur/dates';
+import { formatDateLongue, isoLocal } from '../moteur/dates';
 import { heureDesRappels, rappelsAProgrammer } from '../moteur/rappels';
 import { type Autorisation, autorisation, demander, essayer } from '../rappels';
-import { Champ } from './composants';
+import { Compteur } from './composants';
 import { useApp } from './contexte';
+import { Picto } from './dessins';
 
 /** Demande l'autorisation d'Android, puis active les rappels. */
 export function useActiverRappels(): () => Promise<Autorisation> {
@@ -12,10 +13,13 @@ export function useActiverRappels(): () => Promise<Autorisation> {
   return async () => {
     const a = await demander();
     agir((e) => ({ ...e, rappels: { ...e.rappels, actif: true } }));
-    annoncer(a === 'oui' ? 'Rappels activés.' : a === 'indisponible' ? 'Les rappels n\'arrivent que dans l\'app installée sur Android.' : 'Android bloque les notifications de l\'app : regarde dans Outils, Rappels.');
+    annoncer(a === 'oui' ? 'C\'est fait, je te préviendrai.' : a === 'indisponible' ? 'Les rappels n\'arrivent que dans l\'app installée sur Android.' : 'Ton téléphone bloque les messages de l\'app. Regarde dans Menu, puis Rappels.');
     return a;
   };
 }
+
+const heureClaire = (h: string) => `${Number(h.slice(0, 2))} h ${h.slice(3)}`;
+const enMinutes = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
 
 export function Rappels() {
   const { etat, profil, plan, aujourdhui, agir, annoncer } = useApp();
@@ -35,32 +39,34 @@ export function Rappels() {
   const prochain = rappels.actif ? rappelsAProgrammer(plan, etat.suivi, heure, maintenant)[0] : undefined;
   const bloque = droit === 'non' || droit === 'a_demander';
 
+  if (!rappels.actif) {
+    return (
+      <>
+        <p>Les jours de séance, un message s'affiche sur ton téléphone. Le dimanche soir, il te rappelle de faire le bilan.</p>
+        <button type="button" className="principal" onClick={() => void activer().then(setDroit)}><Picto nom="cloche" />Oui, préviens-moi</button>
+      </>
+    );
+  }
   return (
-    <section className="carte"><h2>Rappels</h2>
-      {!rappels.actif ? (
-        <>
-          <p>Une notification les jours de séance, avec la distance et l'allure, et un bilan le dimanche soir.</p>
-          <button type="button" className="secondaire" onClick={() => void activer().then(setDroit)}>Activer les rappels</button>
-        </>
-      ) : (
-        <>
-          {bloque && (
-            <div className="note attention">
-              <p>Android bloque les notifications de l'app. Autorise-les dans Paramètres, Applications, {NOM_APP}, Notifications.</p>
-              {droit === 'a_demander' && <button type="button" className="secondaire" onClick={() => void activer().then(setDroit)}>Demander l'autorisation</button>}
-            </div>
-          )}
-          <Champ label="Heure du rappel" type="time" value={heure} aide="Les jours de séance. Bilan le dimanche à 19:00."
-            onChange={(e) => { const h = e.target.value; if (/^\d\d:\d\d$/.test(h)) agir((x) => ({ ...x, rappels: { ...x.rappels, heure: h } })); }} />
-          {prochain && !bloque && <p className="note">Prochain : <b>{prochain.titre}</b>, {prochain.quand.slice(0, 10) === aujourdhui ? 'aujourd\'hui' : `${JOURS[jourSemaine(prochain.quand.slice(0, 10))]} ${formatDateCourte(prochain.quand.slice(0, 10))}`} à {prochain.quand.slice(11)}.</p>}
-          <div className="actions">
-            <button type="button" className="secondaire" onClick={() => void essayer().then((ok) => annoncer(ok ? 'Quitte l\'app : le rappel d\'essai arrive dans 10 secondes.' : 'Essai impossible ici : il faut l\'app installée et les notifications autorisées.'))}>Faire un essai</button>
-            <button type="button" className="secondaire" onClick={() => { agir((e) => ({ ...e, rappels: { ...e.rappels, actif: false } })); annoncer('Rappels coupés.'); }}>Couper les rappels</button>
-          </div>
-          <details><summary>Rien ne s'affiche ?</summary>
-            <p>Samsung met en veille les apps peu ouvertes. Dans Paramètres, Batterie, Limites d'utilisation en arrière-plan, ajoute {NOM_APP} aux applications jamais en veille. Ouvre aussi l'app une fois par mois au moins : les rappels sont prévus six semaines à l'avance.</p></details>
-        </>
+    <>
+      {bloque && (
+        <div className="alerte">
+          <p><b>Ton téléphone bloque les messages de l'app.</b> Ouvre les Paramètres du téléphone, puis Applications, {NOM_APP}, Notifications, et autorise-les.</p>
+          {droit === 'a_demander' && <button type="button" className="secondaire" onClick={() => void activer().then(setDroit)}>Autoriser maintenant</button>}
+        </div>
       )}
-    </section>
+      <fieldset><legend>À quelle heure ?</legend>
+        <Compteur nom="Heure du rappel" valeur={enMinutes(heure)} min={300} max={1320} pas={15} afficher={(m) => heureClaire(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)}
+          onChange={(m) => agir((x) => ({ ...x, rappels: { ...x.rappels, heure: `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` } }))} />
+      </fieldset>
+      {prochain && !bloque && <p className="bulle ok"><Picto nom="cloche" taille={24} /><span>Prochain message : {prochain.quand.slice(0, 10) === aujourdhui ? 'aujourd\'hui' : formatDateLongue(prochain.quand.slice(0, 10))} à {heureClaire(prochain.quand.slice(11))}.</span></p>}
+      <div className="pile">
+        <button type="button" className="secondaire" onClick={() => void essayer().then((ok) => annoncer(ok ? 'Quitte l\'app : un message d\'essai arrive dans 10 secondes.' : 'Essai impossible : il faut l\'app installée et les messages autorisés.'))}>Faire un essai</button>
+        <button type="button" className="secondaire" onClick={() => { agir((e) => ({ ...e, rappels: { ...e.rappels, actif: false } })); annoncer('Les rappels sont arrêtés.'); }}>Arrêter les rappels</button>
+      </div>
+      <details><summary>Aucun message n'arrive ?</summary>
+        <p>Les téléphones Samsung endorment les apps peu ouvertes. Dans Paramètres, Batterie, Limites d'utilisation en arrière-plan, ajoute {NOM_APP} aux applications jamais en veille.</p>
+        <p>Ouvre aussi l'app au moins une fois par mois : les messages sont prévus six semaines à l'avance.</p></details>
+    </>
   );
 }

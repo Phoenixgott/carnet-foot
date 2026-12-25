@@ -13,45 +13,30 @@ export function allureSeuil(secondes: number, km: number, exposant = 1.06): numb
   return 3600 / kmEnUneHeure;
 }
 
-/** Une allure de footing habituelle correspond à environ 82 % de la vitesse seuil. */
+/** En sortie tranquille, on court à environ 82 % de la vitesse seuil. */
 export const PART_FOOTING = 0.82;
-
-type ProfilCourse = Pick<Profil, 'reference' | 'allureHabituelle' | 'coefAllure'>;
-
-export function seuilDuProfil(p: ProfilCourse): number {
-  const coef = p.coefAllure ?? 1;
-  if (p.reference) {
-    return coef * allureSeuil(p.reference.secondes, p.reference.distance === '10k' ? KM.dix : KM.semi);
-  }
-  return coef * p.allureHabituelle * PART_FOOTING;
-}
-
-/** Allure facile : celle de l'athlète, ramenée à 88 % de la vitesse seuil si elle est trop rapide. */
-export function allureFacile(p: ProfilCourse): number {
-  return Math.round(Math.max((p.coefAllure ?? 1) * p.allureHabituelle, seuilDuProfil(p) / 0.88));
-}
 
 /** Allure tenable en course sur une distance donnée (s/km), à partir de l'allure seuil. */
 export const allureCourse = (seuil: number, km: number): number => riegel(3600, 3600 / seuil, km) / km;
 
 export interface AlluresPlan { recup: number; facile: number; marathon: number; semi: number; vite: number }
 
-/** Les cinq allures utilisées dans toutes les séances de course, en s/km. */
-export function alluresDuPlan(p: ProfilCourse, objectifMin: number): AlluresPlan {
-  const seuil = seuilDuProfil(p);
-  const facile = allureFacile(p);
-  const marathon = allureMarathon(objectifMin);
-  // Toujours dans l'ordre, même avec un objectif très ambitieux.
-  const semi = Math.min(allureCourse(seuil, KM.semi), marathon - 8);
-  const vite = Math.min(allureCourse(seuil, 5), semi - 15);
-  return { recup: Math.round(facile * 1.08), facile, marathon: Math.round(marathon), semi: Math.round(semi), vite: Math.round(vite) };
+/** Les cinq allures de course, en s/km. Elles découlent toutes du temps voulu au marathon. */
+export function alluresDuPlan(objectifMin: number): AlluresPlan {
+  const seuil = allureSeuil(objectifMin * 60, KM.marathon);
+  const rond = (s: number) => Math.round(s / 5) * 5; // plus facile à retenir ; celle du marathon reste exacte
+  const facile = rond(seuil / PART_FOOTING);
+  return {
+    recup: rond(facile * 1.08), facile, marathon: Math.round(allureMarathon(objectifMin)),
+    semi: rond(allureCourse(seuil, KM.semi)), vite: rond(allureCourse(seuil, 5)),
+  };
 }
+export const allureFacile = (objectifMin: number): number => alluresDuPlan(objectifMin).facile;
 
-/** Allure de nage estimée selon la distance tenue sans arrêt, en s/100 m. */
-const NAGE_ESTIMEE = { 25: 180, 100: 170, 500: 150, 1000: 135 } as const;
-export const allureNage = (p: Pick<Profil, 'natation'>): number => p.natation.allure100 ?? NAGE_ESTIMEE[p.natation.continu];
-
-export const VITESSE_VELO = 25; // km/h, sorties d'endurance
+/** Finir le triathlon dans les temps, avec de la marge : 2 min 50 aux 100 m et 25 km/h, sauf souhait contraire. */
+export const NAGE_VOULUE = 170;
+export const allureNage = (p: Pick<Profil, 'natation'>): number => p.natation.allure100 ?? NAGE_VOULUE;
+export const VITESSE_VELO = 25;
 export function vitessesVelo(p: Pick<Profil, 'velo'>): { facile: number; endurance: number; half: number; soutenue: number } {
   const v = p.velo.vitesse ?? VITESSE_VELO;
   const demi = (x: number) => Math.round(x * 2) / 2;
@@ -61,10 +46,10 @@ export function vitessesVelo(p: Pick<Profil, 'velo'>): { facile: number; enduran
 export interface EtapeHalf { nom: string; allure: string; minutes: number; cumul: number; limite: number | null }
 
 /** Temps prévus au half, avec les limites de l'organisateur. */
-export function passagesHalf(p: Profil): EtapeHalf[] {
+export function passagesHalf(p: Profil, objectifMin: number): EtapeHalf[] {
   const nage = Math.round(allureNage(p) * 1.05); // eau libre : trajectoire et vagues
   const velo = vitessesVelo(p).endurance;
-  const course = Math.round(allureFacile(p) * 1.05); // jambes fatiguées par le vélo
+  const course = Math.round(allureFacile(objectifMin) * 1.05); // jambes fatiguées par le vélo
   const { natationM, veloKm, courseKm, limitesMin } = CONFIG.half;
   const lignes: [string, string, number, number | null][] = [
     ['Natation', `${formatAllure(nage)}/100 m`, (natationM / 100) * nage / 60, limitesMin[0]],
@@ -132,13 +117,4 @@ export function formatDuree(minutes: number): string {
   const t = Math.round(minutes);
   if (t < 60) return `${t} min`;
   return `${Math.floor(t / 60)}h${String(t % 60).padStart(2, '0')}`;
-}
-
-/** « 55:30 », « 1:58:00 » ou « 6:45 » -> secondes ; null si illisible. */
-export function lireChrono(texte: string): number | null {
-  const parts = texte.trim().replace(/h/i, ':').replace(/['’min]+/g, ':').replace(/:$/, '').split(':');
-  if (parts.length < 2 || parts.length > 3) return null;
-  const n = parts.map((x) => (/^\d{1,3}$/.test(x) ? Number(x) : NaN));
-  if (n.some(Number.isNaN) || n.slice(1).some((x) => x >= 60)) return null;
-  return n.reduce((acc, x) => acc * 60 + x, 0);
 }

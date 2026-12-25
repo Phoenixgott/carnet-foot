@@ -8,27 +8,25 @@ import { heureDesRappels, rappelsAProgrammer } from '../moteur/rappels';
 import { synchroniser } from '../rappels';
 import { enregistrer } from '../stockage';
 import { Aujourdhui } from './Aujourdhui';
-import { Contexte, empilerRetour, retour } from './contexte';
+import { Contexte, type Onglet, empilerRetour, retour } from './contexte';
+import { Picto } from './dessins';
 import { Intro } from './Intro';
+import { Menu } from './Menu';
 import { Onboarding } from './Onboarding';
-import { Outils } from './Outils';
+import { Programme } from './Programme';
 import { Progres } from './Progres';
-import { DetailSemaine, ListeSemaines } from './Semaines';
 
 const ONGLETS = [
-  { id: 'jour', nom: 'Aujourd\'hui', d: 'M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4M12 8.5a3.5 3.5 0 1 0 .01 0' },
-  { id: 'semaines', nom: 'Semaines', d: 'M5 6h14v13H5zM5 10h14M9 4v3M15 4v3M9 14h2M13 14h2' },
-  { id: 'progres', nom: 'Progrès', d: 'M4 18l5-6 4 3 7-9M15 6h5v5' },
-  { id: 'outils', nom: 'Outils', d: 'M12 6v6l4 2M12 4a8 8 0 1 0 .01 0' },
+  { id: 'jour', nom: 'Aujourd\'hui', picto: 'soleil' }, { id: 'programme', nom: 'Programme', picto: 'calendrier' },
+  { id: 'progres', nom: 'Progrès', picto: 'tulipe' }, { id: 'menu', nom: 'Menu', picto: 'menu' },
 ] as const;
-type Onglet = (typeof ONGLETS)[number]['id'];
 
 export function App({ initial }: { initial: Etat }) {
   const [etat, setEtat] = useState(initial);
   const [aujourdhui, setAujourdhui] = useState(() => isoLocal(new Date()));
   const [onglet, setOnglet] = useState<Onglet>('jour');
   const [semaine, setSemaine] = useState<number | null>(null);
-  const [profilOuvert, setProfilOuvert] = useState(false);
+  const [tour, setTour] = useState(0);
   const [rejouer, setRejouer] = useState(false);
   const [annonce, setAnnonce] = useState<string | null>(null);
 
@@ -51,13 +49,12 @@ export function App({ initial }: { initial: Etat }) {
     const p = AppNative.addListener('backButton', () => { if (!retour()) void AppNative.exitApp(); });
     return () => { void p.then((x) => x.remove()); };
   }, []);
-  useEffect(() => (semaine === null ? undefined : empilerRetour(() => setSemaine(null))), [semaine]);
-  useEffect(() => (profilOuvert ? empilerRetour(() => setProfilOuvert(false)) : undefined), [profilOuvert]);
   useEffect(() => (onglet === 'jour' ? undefined : empilerRetour(() => setOnglet('jour'))), [onglet]);
-  useEffect(() => { window.scrollTo(0, 0); }, [onglet, semaine, profilOuvert]);
+  useEffect(() => { window.scrollTo(0, 0); }, [onglet, tour]);
+  useEffect(() => { document.documentElement.dataset.taille = String(etat.taille); }, [etat.taille]);
   useEffect(() => {
     if (!annonce) return;
-    const id = setTimeout(() => setAnnonce(null), 3500);
+    const id = setTimeout(() => setAnnonce(null), 6000);
     return () => clearTimeout(id);
   }, [annonce]);
 
@@ -77,42 +74,33 @@ export function App({ initial }: { initial: Etat }) {
   if (!etat.introVue || rejouer) {
     return <Intro onFin={() => { setRejouer(false); agir((e) => ({ ...e, introVue: true })); }} />;
   }
-  if (!etat.profil || profilOuvert) {
+  if (!etat.profil) {
     return (
-      <Onboarding profil={etat.profil} objectif={etat.objectifMin}
-        {...(etat.profil ? { onAnnuler: () => setProfilOuvert(false) } : {})}
-        onTermine={(p, o) => {
-          const nouveau = !etat.profil;
-          agir((e) => enregistrerProfil(e, p, o, aujourdhui));
-          setProfilOuvert(false); setOnglet('jour');
-          setAnnonce(nouveau ? 'Ton plan est prêt.' : 'Profil enregistré, les semaines non validées sont recalculées.');
-        }} />
+      <Onboarding taille={etat.taille} onTaille={(taille) => agir((e) => ({ ...e, taille }))}
+        onTermine={(p) => { agir((e) => enregistrerProfil(e, p, e.objectifMin, aujourdhui)); setOnglet('jour'); setAnnonce('Ton programme est prêt !'); }} />
     );
   }
 
   // La couleur suit la course visée : rouge et or pour Rome, bleu pour le lac.
   const courante = plan.find((s) => s.fin >= aujourdhui);
-  const theme = (semaine ?? courante?.numero ?? 99) <= SEMAINE_MARATHON ? 'rome' : 'der';
+  const vue = semaine ?? courante?.numero ?? plan.length;
+  const theme = (onglet === 'programme' ? vue : courante?.numero ?? 99) <= SEMAINE_MARATHON ? 'rome' : 'der';
   const aValider = prochaineAValider(plan, etat.verrouillees, aujourdhui);
+  // Appuyer sur un onglet ramène toujours à son premier écran.
+  const aller = (o: Onglet) => { setSemaine(null); setOnglet(o); setTour((n) => n + 1); };
 
   return (
-    <Contexte.Provider value={{ etat, profil: etat.profil, plan, aujourdhui, agir, ouvrirSemaine: setSemaine, annoncer: setAnnonce }}>
+    <Contexte.Provider value={{ etat, profil: etat.profil, plan, aujourdhui, agir, aller, ouvrirSemaine: (n) => { setSemaine(n); setOnglet('programme'); }, annoncer: setAnnonce }}>
       <div className={`app ${theme}`}>
-        <main>
-          {semaine !== null ? <DetailSemaine key={semaine} n={semaine} aValider={aValider} onRetour={() => setSemaine(null)} />
-            : onglet === 'jour' ? <Aujourdhui aValider={aValider} />
-              : onglet === 'semaines' ? <ListeSemaines aValider={aValider} />
-                : onglet === 'progres' ? <Progres />
-                  : <Outils onProfil={() => setProfilOuvert(true)} onIntro={() => setRejouer(true)} />}
+        <main key={onglet === 'menu' ? tour : onglet} className={onglet}>
+          {onglet === 'jour' ? <Aujourdhui aValider={aValider} />
+            : onglet === 'programme' ? <Programme key={vue} n={vue} aValider={aValider} onSemaine={setSemaine} />
+              : onglet === 'progres' ? <Progres />
+                : <Menu onIntro={() => setRejouer(true)} />}
         </main>
-        <nav aria-label="Navigation principale">
-          {ONGLETS.map((o) => (
-            <button key={o.id} type="button" aria-current={onglet === o.id ? 'page' : undefined} onClick={() => { setSemaine(null); setOnglet(o.id); }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={o.d} /></svg>
-              {o.nom}
-            </button>
-          ))}
-        </nav>
+        <nav aria-label="Navigation principale">{ONGLETS.map((o) => (
+          <button key={o.id} type="button" aria-current={onglet === o.id ? 'page' : undefined} onClick={() => aller(o.id)}><Picto nom={o.picto} taille={30} /><span>{o.nom}</span></button>
+        ))}</nav>
         <div className="annonce" role="status">{annonce && <p>{annonce}</p>}</div>
       </div>
     </Contexte.Provider>

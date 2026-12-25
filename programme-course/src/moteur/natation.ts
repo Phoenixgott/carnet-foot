@@ -18,7 +18,7 @@ const arrondir = (m: number): number => {
 /** Poids de chaque semaine dans la progression : faible avant Rome, plein ensuite. */
 function acquis(n: number, p: Profil): number {
   return SEMAINES.slice(0, n).reduce((s, x) => s
-    + (x.phase === 'A' ? (p.natation.piscine && p.natation.desJanvier && semaineDeNatation(x.numero) ? 0.6 : 0)
+    + (x.phase === 'A' ? (p.natation.piscine && semaineDeNatation(x.numero) ? 0.6 : 0)
       : x.numero === SEMAINE_MARATHON + 1 ? 0.5 : 1), 0);
 }
 
@@ -27,7 +27,7 @@ export function continuNatation(n: number, p: Profil): number {
   const cible = CONFIG.half.natationM;
   if (n === SEMAINE_HALF) return Math.min(600, cible);
   if (n > COMPLETE) return infoSemaine(n).type === 'affutage' ? 1000 : cible;
-  const depart = p.natation.continu;
+  const depart = CONFIG.programme.departNageM;
   return n === COMPLETE ? cible : arrondir(depart * (cible / depart) ** (acquis(n, p) / acquis(COMPLETE, p)));
 }
 

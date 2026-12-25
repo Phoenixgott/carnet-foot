@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { allureMarathon, allureReelle, alluresDuPlan, formatAllure, formatChrono, formatDuree, lireChrono, passagesHalf, passagesMarathon, vitessesVelo } from '../src/moteur/allures';
+import { allureMarathon, allureReelle, alluresDuPlan, formatAllure, formatChrono, formatDuree, passagesHalf, passagesMarathon, vitessesVelo } from '../src/moteur/allures';
 import { ajouterJours, formatDate, lundiDe } from '../src/moteur/dates';
-import { testerFaisabilite } from '../src/moteur/faisabilite';
 import { genererPlan } from '../src/moteur/plan';
 import { calculerProgression, seuilNiveau } from '../src/moteur/progression';
 import type { Suivi } from '../src/moteur/types';
@@ -14,23 +13,24 @@ describe('allures', () => {
     expect([p['10 km'], p.Semi, p['30 km'], p['Arrivée']]).toEqual(['1:00:26', '2:07:30', '3:01:18', '4:15:00']);
     expect(Object.keys(p)).toHaveLength(10);
   });
-  test('cinq allures, de la plus lente à la plus rapide', () => {
-    for (const min of [42, 53, 60, 70]) {
-      const a = alluresDuPlan(profil({ reference: { distance: '10k', secondes: min * 60 } }), 255);
-      expect(a.recup).toBeGreaterThan(a.facile);
-      expect(a.marathon).toBeGreaterThan(a.semi);
-      expect(a.semi).toBeGreaterThan(a.vite);
+  test('cinq allures tirées du but, de la plus lente à la plus rapide', () => {
+    for (const min of [210, 255, 285, 360]) {
+      const a = alluresDuPlan(min);
+      expect([a.recup, a.facile, a.marathon, a.semi, a.vite]).toEqual([a.recup, a.facile, a.marathon, a.semi, a.vite].sort((x, y) => y - x));
     }
-    // 10 km en 53:00 : 5:33/km au semi, 5:05/km sur 5 km (Riegel).
-    expect(alluresDuPlan(profil(), 255)).toEqual({ recup: 432, facile: 400, marathon: 363, semi: 333, vite: 305 });
+    // 4h15 vaut 2h02 au semi et 26 min 35 sur 5 km (Riegel).
+    expect(Object.values(alluresDuPlan(255)).map(formatAllure)).toEqual(['7:15', '6:45', '6:03', '5:50', '5:20']);
   });
   test('allures données par l\'athlète : elles remplacent les estimations', () => {
-    const p = profil({ natation: { continu: 100, piscine: true, desJanvier: true, allure100: 120 }, velo: { heures: 2, materiel: 'route', vitesse: 30 } });
+    const p = profil({ natation: { piscine: true, allure100: 120 }, velo: { materiel: 'route', vitesse: 30 } });
     expect(vitessesVelo(p)).toEqual({ facile: 27, endurance: 30, half: 31, soutenue: 34 });
-    const h = passagesHalf(p);
+    const h = passagesHalf(p, 255);
     expect(h[0]!.allure).toBe('2:06/100 m');
     expect(h[2]!.minutes).toBe(180);
     expect(h.map((x) => x.limite)).toEqual([70, null, 360, null, 480]);
+  });
+  test('triathlon : fini dans les temps limites, avec de la marge à chaque étape', () => {
+    for (const e of passagesHalf(profil(), 255)) if (e.limite) expect(e.cumul).toBeLessThanOrEqual(e.limite - (e.nom === 'Natation' ? 10 : 20));
   });
   test('allure réelle d\'une séance notée', () => {
     expect(allureReelle('course', 8, 52)).toBe('6:30/km');
@@ -39,10 +39,6 @@ describe('allures', () => {
     expect(allureReelle('course', null, 52)).toBeNull();
   });
   test('lecture des temps', () => {
-    expect(lireChrono('55:30')).toBe(3330);
-    expect(lireChrono('1:58:00')).toBe(7080);
-    expect(lireChrono('1h58')).toBe(118); // sans secondes, deux nombres = min:s ; l'écran affiche le format attendu
-    for (const x of ['', 'abc', '55', '5:75', '1:2:3:4']) expect(lireChrono(x)).toBeNull();
   });
   test('formats', () => {
     expect(formatDuree(255)).toBe('4h15');
@@ -50,32 +46,6 @@ describe('allures', () => {
     expect(formatDate('2027-03-14')).toBe('14/03/2027');
     expect(ajouterJours('2027-03-27', 2)).toBe('2027-03-29'); // passage à l'heure d'été
     expect(lundiDe('2027-03-14')).toBe('2027-03-08');
-  });
-});
-
-describe('faisabilité', () => {
-  const avec10k = (min: number, volumeHebdoKm = 35) => testerFaisabilite(profil({ reference: { distance: '10k', secondes: min * 60 }, volumeHebdoKm, longueRecenteKm: 16 }));
-  test('10 km en 50 min : 4h15 atteignable', () => {
-    const f = avec10k(50);
-    expect(f.verdict).toBe('atteignable');
-    expect(f.options.find((o) => o.recommande)!.minutes).toBe(255);
-  });
-  test('10 km en 57 min : 4h15 ambitieux, repli conseillé à 4h30', () => {
-    const f = avec10k(57);
-    expect([f.verdict, f.options.find((o) => o.recommande)!.minutes]).toEqual(['ambitieux', 270]);
-  });
-  test('10 km en 61 min : hors de portée, repli à 4h45', () => {
-    const f = avec10k(61);
-    expect(f.verdict).toBe('hors_portee');
-    expect([270, 285]).toContain(f.options.find((o) => o.recommande)!.minutes);
-  });
-  test('10 km en 70 min : terminer, avec toutes les options laissées au choix', () => {
-    const f = avec10k(70, 15);
-    expect(f.options.find((o) => o.recommande)!.libelle).toMatch(/Terminer/);
-    expect(f.options.map((o) => o.minutes)).toEqual(expect.arrayContaining([255, 270, 285]));
-  });
-  test('une seule recommandation, toujours', () => {
-    for (let m = 38; m < 90; m++) for (const v of [10, 25, 50]) expect(avec10k(m, v).options.filter((o) => o.recommande)).toHaveLength(1);
   });
 });
 

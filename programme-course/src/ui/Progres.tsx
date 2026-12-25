@@ -1,107 +1,72 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { CONFIG } from '../config';
-import type { ActionHistorique } from '../etat';
-import { SEMAINE_HALF, SEMAINE_MARATHON } from '../moteur/calendrier';
-import { formatDuree } from '../moteur/allures';
-import { formatDate, formatDateCourte } from '../moteur/dates';
+import { dansCombien, NOMS_SEMAINES } from '../moteur/clair';
+import { ecartJours, formatDateCourte } from '../moteur/dates';
 import { calculerProgression } from '../moteur/progression';
 import { estJourJ } from '../moteur/seances';
 import type { Semaine, Suivi } from '../moteur/types';
-import { Choix, nb } from './composants';
-import { Rebours } from './Aujourdhui';
+import { duree, nb } from './composants';
 import { useApp } from './contexte';
+import { Picto, Tulipe } from './dessins';
 
-type Mesure = 'heures' | 'km';
+const minutesFaites = (s: Semaine, suivi: Suivi): number => s.seances
+  .filter((x) => !estJourJ(x.type) && suivi[x.id]?.statut === 'fait').reduce((t, x) => t + (suivi[x.id]!.minutes ?? x.dureeMin), 0);
 
-function realise(s: Semaine, suivi: Suivi, m: Mesure): number {
-  let t = 0;
-  for (const x of s.seances) {
-    const r = suivi[x.id];
-    if (estJourJ(x.type) || r?.statut !== 'fait') continue;
-    if (m === 'heures') t += (r.minutes ?? x.dureeMin) / 60;
-    else if (x.sport === 'course') t += r.km ?? x.kmCourse;
-    else if (x.sport === 'brick') t += x.kmCourse;
-  }
-  return t;
-}
-
-function Courbe({ mesure }: { mesure: Mesure }) {
+/** Une barre par semaine : le fond clair est le prévu, le plein est le fait. Les deux valeurs sont écrites à côté. */
+function Barres() {
   const { plan, etat, aujourdhui } = useApp();
-  const [actif, setActif] = useState<number | null>(null);
-  const ref = useRef<SVGSVGElement>(null);
-  const L = 340; const H = 190; const g = 30; const d = 12; const h = 24; const b = 24;
-  const prevu = plan.map((s) => (mesure === 'heures' ? s.minutes / 60 : s.kmCourse));
-  const commencees = plan.filter((s) => s.debut <= aujourdhui);
-  const fait = commencees.map((s) => realise(s, etat.suivi, mesure));
-  const haut = Math.max(...prevu, ...fait);
-  const pas = mesure === 'heures' ? (haut > 6 ? 3 : 2) : haut > 40 ? 20 : 10;
-  const max = Math.ceil(haut / pas) * pas;
-  const x = (i: number) => g + (i * (L - g - d)) / (plan.length - 1);
-  const y = (v: number) => H - b - (v / max) * (H - h - b);
-  const ligne = (v: number[]) => v.map((k, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(k).toFixed(1)}`).join('');
-  const fmt = (v: number) => (mesure === 'heures' ? formatDuree(v * 60) : `${nb(v)} km`);
-  const viser = (clientX: number) => {
-    const r = ref.current!.getBoundingClientRect();
-    const px = ((clientX - r.left) / r.width) * L;
-    setActif(Math.min(plan.length - 1, Math.max(0, Math.round(((px - g) / (L - g - d)) * (plan.length - 1)))));
-  };
-  const s = actif === null ? null : plan[actif]!;
+  const [tout, setTout] = useState(false);
+  const commencees = plan.filter((s) => s.debut <= aujourdhui).reverse();
+  if (commencees.length === 0) return <p>Tes semaines s'afficheront ici à partir du {formatDateCourte(CONFIG.debut)}.</p>;
+  const visibles = tout ? commencees : commencees.slice(0, 5);
+  const max = Math.max(...commencees.map((s) => Math.max(s.minutes, minutesFaites(s, etat.suivi))), 1);
   return (
-    <figure className="courbe">
-      <figcaption><span><i className="cle prevu" />Prévu</span><span><i className="cle fait" />Fait</span></figcaption>
-      <svg ref={ref} viewBox={`0 0 ${L} ${H}`} role="img" tabIndex={0} aria-label="Volume par semaine, prévu et fait. Le détail est dans le tableau dessous."
-        onPointerDown={(e) => viser(e.clientX)} onPointerMove={(e) => viser(e.clientX)} onPointerLeave={(e) => e.pointerType === 'mouse' && setActif(null)}
-        onKeyDown={(e) => { if (e.key === 'ArrowRight') setActif(Math.min(plan.length - 1, (actif ?? -1) + 1)); if (e.key === 'ArrowLeft') setActif(Math.max(0, (actif ?? 1) - 1)); }}>
-        {Array.from({ length: max / pas + 1 }, (_, i) => i * pas).map((v) => (
-          <g key={v}><line x1={g} x2={L - d} y1={y(v)} y2={y(v)} className="grille" /><text x={g - 6} y={y(v) + 4} textAnchor="end">{v}{mesure === 'heures' ? 'h' : ''}</text></g>
-        ))}
-        {[[SEMAINE_MARATHON, 'Rome'], [SEMAINE_HALF, 'Der']].map(([w, nom]) => (
-          <g key={nom}><line x1={x(Number(w) - 1)} x2={x(Number(w) - 1)} y1={h - 6} y2={H - b} className="repere" /><text x={x(Number(w) - 1)} y={h - 11} textAnchor={w === SEMAINE_HALF ? 'end' : 'middle'}>{nom}</text></g>
-        ))}
-        {plan.map((p, i) => ((i + 1) % 4 === 1 || i === plan.length - 1) && i !== 20 ? <text key={p.numero} x={x(i)} y={H - 7} textAnchor="middle">S{p.numero}</text> : null)}
-        <path d={ligne(prevu)} className="trait prevu" />
-        {fait.length > 0 && <path d={ligne(fait)} className="trait fait" />}
-        {fait.length > 0 && <circle cx={x(fait.length - 1)} cy={y(fait.at(-1)!)} r="4.5" className="point fait" />}
-        {actif !== null && <><line x1={x(actif)} x2={x(actif)} y1={h} y2={H - b} className="viseur" /><circle cx={x(actif)} cy={y(prevu[actif]!)} r="4.5" className="point prevu" />{actif < fait.length && <circle cx={x(actif)} cy={y(fait[actif]!)} r="4.5" className="point fait" />}</>}
-      </svg>
-      <p className="lecture" aria-live="polite">{s && actif !== null
-        ? <><b>{fmt(prevu[actif]!)}</b> prévu{actif < fait.length && <>, <b>{fmt(fait[actif]!)}</b> fait</>}. Semaine {s.numero}, du {formatDateCourte(s.debut)}</>
-        : 'Touche la courbe pour lire une semaine.'}</p>
-      <details><summary>Voir en tableau</summary>
-        <table><thead><tr><th>Semaine</th><th>Du</th><th>Prévu</th><th>Fait</th></tr></thead>
-          <tbody>{plan.map((p, i) => <tr key={p.numero}><td>{p.numero}</td><td>{formatDateCourte(p.debut)}</td><td>{fmt(prevu[i]!)}</td><td>{i < fait.length ? fmt(fait[i]!) : ''}</td></tr>)}</tbody></table>
-      </details>
-    </figure>
+    <>
+      <p className="legende"><span><i className="fait" />Fait</span><span><i />Prévu</span></p>
+      <ul className="barres">{visibles.map((s) => {
+        const fait = minutesFaites(s, etat.suivi);
+        return (
+          <li key={s.numero}>
+            <p><b>{s.fin >= aujourdhui ? 'Cette semaine' : `Semaine ${s.numero}`}</b><span>{s.minutes ? <><b>{fait ? duree(fait) : '0 min'}</b> sur {duree(s.minutes)}</> : NOMS_SEMAINES[s.type]}</span></p>
+            <div aria-hidden="true"><i style={{ width: `${(s.minutes / max) * 100}%` }} /><i className="fait" style={{ width: `${(fait / max) * 100}%` }} /></div>
+          </li>
+        );
+      })}</ul>
+      {commencees.length > 5 && <button type="button" className="lien" onClick={() => setTout(!tout)}>{tout ? 'Voir moins' : 'Voir toutes les semaines'}</button>}
+    </>
   );
 }
 
-const NOMS_ACTIONS: Record<ActionHistorique, string> = { validee: 'validée', refusee: 'refusée', modifiee: 'modifiée', rouverte: 'rouverte', acceptee: 'acceptée d\'office', objectif: 'Objectif', allure: 'Allure' };
-
 export function Progres() {
-  const { etat, plan } = useApp();
-  const [mesure, setMesure] = useState<Mesure>('heures');
-  const [tout, setTout] = useState(false);
+  const { etat, plan, aujourdhui } = useApp();
   const p = calculerProgression(plan, etat.suivi);
-  const historique = [...etat.historique].reverse();
+  const part = (p.points - p.depuis) / (p.prochain - p.depuis);
+  const gagnees = p.badges.filter((b) => b.obtenu);
   return (
     <>
-      <header className="entete"><h1>Progrès</h1><p>{p.seancesFaites} séance{p.seancesFaites > 1 ? 's' : ''} faite{p.seancesFaites > 1 ? 's' : ''}, {nb(p.kmCourse)} km à pied. Niveau {p.niveau}, {p.nomNiveau.toLowerCase()}.</p></header>
-      <div className="deux"><Rebours nom="Marathon de Rome" date={CONFIG.marathon.date} /><Rebours nom="Half, lac du Der" date={CONFIG.half.date} /></div>
-      <section className="carte"><h2>Volume par semaine, hors courses</h2>
-        <Choix nom="Mesure" colonnes={2} options={[{ v: 'heures', l: 'Tous sports' }, { v: 'km', l: 'Km à pied' }]} valeur={mesure} onChange={(v) => setMesure(v as Mesure)} />
-        <Courbe mesure={mesure} />
+      <header className="titre-page"><h1>Tes progrès</h1></header>
+      <section className="carte niveau">
+        <Tulipe niveau={p.niveau} />
+        <h2>{p.nomNiveau}</h2>
+        <p>Niveau {p.niveau}. Ta tulipe grandit à chaque séance faite.</p>
+        <div className="jauge" role="meter" aria-label="Avancée vers le niveau suivant" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}><i style={{ width: `${part * 100}%` }} /></div>
+        <p><b>Encore {p.prochain - p.points} points</b> pour le niveau {p.niveau + 1}</p>
       </section>
-      <section className="carte"><h2>Badges</h2>
-        <ul className="badges">{p.badges.map((b) => (
-          <li key={b.id} className={b.obtenu ? 'obtenu' : ''}><b>{b.nom}</b><small>{b.description}</small><span>{b.obtenu ? 'Obtenu' : 'À venir'}</span></li>
+      <div className="deux tuiles">
+        <div className="carte"><b>{p.seancesFaites}</b>séance{p.seancesFaites > 1 ? 's' : ''} faite{p.seancesFaites > 1 ? 's' : ''}</div>
+        <div className="carte"><b>{nb(p.kmCourse)} km</b>à pied</div>
+      </div>
+      <section className="carte"><h2>Tes prochaines courses</h2>
+        <ul className="courses">{[CONFIG.marathon, CONFIG.half].map((c, i) => (
+          <li key={c.date}><span className={`rond sport-${i ? 'natation' : 'course'}`}><Picto nom={i ? 'vague' : 'drapeau'} /></span><p><b>{c.nom}</b><small>{dansCombien(ecartJours(aujourdhui, c.date))}</small></p></li>
         ))}</ul>
       </section>
-      <section className="carte"><h2>Historique de tes choix</h2>
-        {historique.length === 0 && <p>Tes validations, refus et modifications apparaîtront ici.</p>}
-        <ul className="historique">{(tout ? historique : historique.slice(0, 8)).map((h, i) => (
-          <li key={historique.length - i}><small>{formatDate(h.date)}</small><b>{h.semaine === null ? NOMS_ACTIONS[h.action] : `Semaine ${h.semaine} ${NOMS_ACTIONS[h.action]}`}</b><span>{h.detail}</span></li>
+      <section className="carte"><h2>Ton temps de sport</h2><Barres /></section>
+      <section className="carte"><h2>Tes médailles</h2>
+        <p>{gagnees.length ? `Tu en as ${gagnees.length} sur ${p.badges.length}.` : 'La première arrive dès ta première séance.'}</p>
+        <ul className="medailles">{[...gagnees, ...p.badges.filter((b) => !b.obtenu)].map((b) => (
+          <li key={b.id} className={b.obtenu ? 'obtenue' : ''}><span><Picto nom="medaille" taille={40} /></span><b>{b.nom}</b><small>{b.description}</small><em>{b.obtenu ? 'Gagnée' : 'À gagner'}</em></li>
         ))}</ul>
-        {historique.length > 8 && <button type="button" className="discret" onClick={() => setTout(!tout)}>{tout ? 'Réduire' : `Tout voir (${historique.length})`}</button>}
       </section>
     </>
   );
