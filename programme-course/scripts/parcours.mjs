@@ -105,13 +105,14 @@ async function debut() {
   await photo(p, 'accueil-fin');
   await b(p, 'Créer mon programme').click();
   await titre(p, 'Bonjour Christophe');
-  await p.getByText('dans 79 jours').waitFor();
+  await p.getByText('79 jours').waitFor();
   assert.equal(JSON.parse(await lireEtat(p)).objectifMin, 255);
   await photo(p, 'jour-avant');
 
   // 3. Dire oui à la semaine 1 ; semaine 2 : trop dure, puis changée
   await b(p, 'Voir ma semaine').click();
-  await titre(p, 'La première semaine').catch(() => titre(p, 'Semaine 1'));
+  await titre(p, 'Semaine 1');
+  await titre(p, 'On pose les bases');
   await photo(p, 'semaine-1');
   await b(p, 'Oui, ça me va').click();
   assert.equal(await p.locator('.question', { hasText: 'est prête' }).count(), 0); // la semaine 2 attendra
@@ -149,7 +150,9 @@ async function debut() {
 async function seance(etat) {
   // 4. Un jour de séance : c'est fait, comment c'était, distance et temps
   const p = await ouvrir('2027-01-12', { etat });
-  await titre(p, 'Footing tranquille');
+  await titre(p, 'Course à bon rythme');
+  await titre(p, 'Pourquoi cette séance ?');
+  await p.getByRole('img', { name: 'Le relief de ta séance' }).waitFor();
   await photo(p, 'jour-seance');
   await b(p, "C'est fait").click();
   await photo(p, 'noter-visages', false);
@@ -158,13 +161,14 @@ async function seance(etat) {
   await photo(p, 'noter-bravo', false);
   await b(p, /Ajouter la distance/, false).click();
   await p.locator('dialog .rond-bouton').first().click();
-  await p.locator('dialog output', { hasText: '8 km' }).waitFor();
+  await p.locator('dialog output', { hasText: '7 km' }).waitFor();
   await photo(p, 'noter-mesures', false);
   await b(p, 'Enregistrer').click();
   await p.getByText("C'est fait, bravo !").waitFor();
   await photo(p, 'jour-fait');
   await b(p, 'Progrès').click();
-  await p.getByText('8 km', { exact: true }).waitFor();
+  await p.getByText('1 tulipe plantée.').waitFor();
+  await p.getByText('7 km', { exact: true }).waitFor();
   await photo(p, 'progres');
   await p.context().close();
 }
@@ -175,9 +179,9 @@ async function report(etat) {
   await b(p, "Pas possible aujourd'hui").click();
   await photo(p, 'reporter', false);
   await b(p, /^Demain/, false).click();
-  await p.locator('.annonce', { hasText: 'Footing tranquille, mercredi' }).waitFor();
+  await p.locator('.annonce', { hasText: 'Course à bon rythme, mercredi' }).waitFor();
   await b(p, "Pas possible aujourd'hui").or(p.getByRole('heading', { name: 'Aujourd\'hui, repos' })).first().waitFor();
-  const reporte = JSON.parse(await lireEtat(p)).verrouillees[1].seances.find((s) => s.type === 'footing');
+  const reporte = JSON.parse(await lireEtat(p)).verrouillees[1].seances.find((s) => s.type === 'allure_semi');
   assert.equal(reporte.date, '2027-01-13');
   await p.context().close();
 }
@@ -187,7 +191,7 @@ async function menu(etat) {
   const p = await ouvrir('2027-01-13', { etat });
   await b(p, 'Menu').click();
   await photo(p, 'menu');
-  for (const n of ['Mes vitesses', 'Le jour du marathon', 'Le jour du triathlon', 'Boire et manger', 'Santé et inscriptions', 'Mon but et mon profil', 'Rappels', 'Taille du texte', 'Comment ça marche', 'Mes choix passés', 'Sauvegarde']) {
+  for (const n of ['Mon programme expliqué', 'Mes vitesses', 'Le jour du marathon', 'Le jour du triathlon', 'Boire et manger', 'Santé et inscriptions', 'Mon but et mon profil', 'Rappels', 'Taille du texte', 'Comment ça marche', 'Mes choix passés', 'Sauvegarde']) {
     await b(p, n).click();
     await titre(p, n);
     await photo(p, `menu-${n.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').replaceAll(' ', '-')}`);
@@ -207,6 +211,13 @@ async function menu(etat) {
     }
     await b(p, 'Retour').click();
   }
+  // Le programme expliqué s'ouvre aussi depuis l'onglet Programme ; toutes les questions se déplient
+  await b(p, 'Programme').click();
+  await b(p, /Mon programme expliqué/, false).click();
+  await titre(p, 'Mon programme expliqué');
+  await p.locator('details').evaluateAll((l) => l.forEach((d) => { d.open = true; }));
+  await photo(p, 'explique-ouvert');
+  await b(p, 'Retour').click();
   await b(p, 'Mon but et mon profil').click();
   await b(p, /Temps voulu à Rome/, false).click();
   for (let i = 0; i < 3; i++) await p.locator('.rond-bouton').last().click();

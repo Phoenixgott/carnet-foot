@@ -7,7 +7,7 @@ import { formatDateLongue } from '../moteur/dates';
 import type { Profil } from '../moteur/types';
 import { Compteur, Retour, duree } from './composants';
 import { empilerRetour } from './contexte';
-import { Paysage, Picto } from './dessins';
+import { Picto } from './dessins';
 import { QUESTIONS, REPONSES_VIDES, type Reponses, versProfil } from './Questions';
 
 export const TAILLES = [{ v: 1, l: 'Normal' }, { v: 2, l: 'Grand' }, { v: 3, l: 'Très grand' }] as const;
@@ -49,14 +49,13 @@ export function Onboarding({ taille, onTaille, onTermine }: {
 
       {etape === 0 && (
         <>
-          <h1>Bonjour {PERSONNAGE.prenom} !</h1>
+          <h1>Bonjour {PERSONNAGE.prenom} !</h1>
           <p>Choisis la taille du texte qui te convient. Tu pourras la changer plus tard.</p>
           <ChoixTaille taille={taille} onTaille={onTaille} />
         </>
       )}
       {etape === 1 && (
         <>
-          <div className="vignette"><Paysage lieu="rome" part={0.25} /></div>
           <h1>Ton programme, en trois temps</h1>
           <ol className="temps">
             <li><span className="rond sport-course"><Picto nom="course" /></span><p><b>Le marathon de Rome</b><small>Du {formatDateLongue(rome[0]!.debut)} au {formatDateLongue(CONFIG.marathon.date)}. Ton but : {duree(CONFIG.marathon.objectifMin)}.</small></p></li>
@@ -80,7 +79,7 @@ export function Onboarding({ taille, onTaille, onTermine }: {
           <section className="carte medical"><h2><Picto nom="coeur" />Va voir ton médecin</h2><p>Demande-lui si tu peux préparer un marathon et un triathlon, avant d'augmenter l'entraînement.</p></section>
           <section className="carte"><h2>Au départ, il faut savoir</h2>
             <ul className="courses">
-              <li><span className="rond sport-course"><Picto nom="course" /></span><p><b>Courir {CONFIG.programme.departLongueKm} km</b><small>Tranquillement, en {duree(Math.round((CONFIG.programme.departLongueKm * allureFacile(CONFIG.marathon.objectifMin)) / 300) * 5)} environ.</small></p></li>
+              <li><span className="rond sport-course"><Picto nom="course" /></span><p><b>Courir {duree(CONFIG.programme.departLongueMin)}</b><small>Tranquillement, soit {Math.round((CONFIG.programme.departLongueMin * 60) / allureFacile(CONFIG.marathon.objectifMin))} km environ.</small></p></li>
               <li><span className="rond sport-natation"><Picto nom="natation" /></span><p><b>Nager {CONFIG.programme.departNageM} m</b><small>Au plus tard fin mars.</small></p></li>
             </ul>
             <p className="note">Si une semaine est trop dure, dis-le dans l'app : elle sera allégée.</p>

@@ -18,8 +18,8 @@ export interface EntreeHistorique {
 
 export interface Etat {
   version: 1;
-  /** Version du programme : 3 depuis l'application 1.4.0 (calculé à partir du but). */
-  programme: 3;
+  /** Version du programme : 3 dans l'application 1.4.0 (calculé à partir du but), 4 depuis la 1.5.0 (recette 4h15 expliquée). */
+  programme: 4;
   introVue: boolean;
   profil: Profil | null;
   objectifMin: number;
@@ -35,7 +35,7 @@ export interface Etat {
 }
 
 export const ETAT_INITIAL: Etat = {
-  version: 1, programme: 3, introVue: false, profil: null, objectifMin: CONFIG.marathon.objectifMin,
+  version: 1, programme: 4, introVue: false, profil: null, objectifMin: CONFIG.marathon.objectifMin,
   seances: { ...CONFIG.seancesParSemaine },
   ajustements: {}, verrouillees: {}, conservees: {}, suivi: {}, historique: [],
   rappels: { actif: null, heure: null }, taille: 2,
@@ -211,12 +211,18 @@ function passerAuProgramme3(e: Etat): Etat {
     .map(([n, s]) => [n, { ...s, seances: s.seances.filter(connue) }]));
   const p = e.profil;
   return {
-    ...e, programme: 3, objectifMin: CONFIG.marathon.objectifMin, verrouillees, ajustements: {}, conservees: {},
+    ...e, objectifMin: CONFIG.marathon.objectifMin, verrouillees, ajustements: {}, conservees: {},
     profil: p && {
       prenom: p.prenom, natation: { piscine: p.natation.piscine, allure100: p.natation.allure100 ?? null },
       velo: { materiel: p.velo.materiel, vitesse: p.velo.vitesse ?? null }, joursIndisponibles: p.joursIndisponibles, creneau: p.creneau,
     },
   };
+}
+
+/** La version 1.5.0 change les séances d'avant Rome : le but reste, les semaines déjà commencées aussi, le reste est recalculé. */
+function passerAuProgramme4(e: Etat): Etat {
+  const entamees = new Set(Object.keys(e.suivi).map((id) => Number(id.slice(1, 3))));
+  return { ...e, programme: 4, verrouillees: sans(e.verrouillees, (n) => entamees.has(n)), ajustements: {}, conservees: {} };
 }
 
 /** Relit une sauvegarde ; null si le texte n'en est pas une. */
@@ -228,7 +234,8 @@ export function lireSauvegarde(texte: string): Etat | null {
     if (objets.some((o) => !o || typeof o !== 'object') || !Array.isArray(x.historique)) return null;
     if (x.profil && (!x.profil.natation || !x.profil.velo || !Array.isArray(x.profil.joursIndisponibles))) return null;
     const e: Etat = { ...ETAT_INITIAL, ...x, taille: x.taille === 1 || x.taille === 3 ? x.taille : 2 } as Etat;
-    const actuel = x.programme === 3 ? e : passerAuProgramme3(e);
+    const programme = Number(x.programme ?? 0);
+    const actuel = programme >= 4 ? e : passerAuProgramme4(programme === 3 ? e : passerAuProgramme3(e));
     if (actuel.profil) genererPlan(contexteDe(actuel, actuel.profil, CONFIG.debut)); // doit pouvoir être calculée
     return actuel;
   } catch {

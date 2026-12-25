@@ -1,40 +1,44 @@
-/* Couleurs des paysages et mouvements de Krikri. */
+/* Couleurs des paysages et mouvements du coureur. */
 :root {
-  --ciel-haut: #8fcdec; --ciel-bas: #ffe6c4; --soleil: #ffc93c; --nuage: #ffffffd9; --oiseau: #3c5a6b;
-  --loin-pale: #e3c2c6; --loin: #c99aa6; --herbe-loin: #a9cf97; --herbe: #7fc08a; --herbe-ombre: #3c8f5d; --chemin: #56697a; --mat: #6b4636;
-  --pin: #2f7d57; --pin-clair: #62b07f; --tronc: #7a4b2e;
-  --pierre: #eeb183; --pierre-claire: #ffd9b3; --pierre-ombre: #cf8a64; --arche: #8d4f45;
-  --eau: #4fa9d8; --reflet: #c9ecfa; --halo: #ffe9a8;
+  --ciel-1: #b9d6df; --ciel-2: #f3e3d6; --ciel-3: #ffd0ab; --soleil: #fff3d9;
+  --colline-1: #b9cdd2; --brume-1: #f4e2d6; --horizon: #9ab8bd; --colline-2: #84aaae; --brume-2: #dfe3dc; --colline-3: #4e8285; --brume-3: #a8c0bf;
+  --crete: #12403f; --coureur: #0f3130; --tulipe: #e2473d; --tige: #2f7a58; --voile: #fdfaf4; --eau: #a9ccd6; --reflet: #fff6e6;
+  --fleur-velo: #eda52f; --fleur-natation: #4d8fd1; --fleur-brick: #9a78c9;
+  --pre-1: #b8d5bb; --pre-2: #8fbf9b; --pre-3: #5f9f7c;
 }
-.der { --ciel-haut: #6fbde8; --ciel-bas: #e2f5fb; --loin: #7fb7a0; --loin-pale: #a9d3c1; }
+.der { --ciel-1: #a9cfe4; --ciel-2: #e6eef0; --ciel-3: #fbe6cf; --colline-1: #b5cfd8; --brume-1: #eaeee9; --horizon: #8fb3bf; --colline-2: #7fa9b0; --eau: #9cc7d9; }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ciel-haut: #14284a; --ciel-bas: #5a4a78; --soleil: #ffe7a3; --nuage: #ffffff26; --oiseau: #c5d4e6;
-    --loin-pale: #54466f; --loin: #433a62; --herbe-loin: #2f5a52; --herbe: #24493f; --herbe-ombre: #4d9a78; --chemin: #2b3644; --mat: #c9b3a4;
-    --pin: #1c4a3a; --pin-clair: #357a5d; --tronc: #4a3226;
-    --pierre: #a8705c; --pierre-claire: #d69c7a; --pierre-ombre: #7f5149; --arche: #3d2430;
-    --eau: #24588a; --reflet: #7fb2d8; --halo: #2f4c40;
+    --ciel-1: #0d2233; --ciel-2: #2a3a55; --ciel-3: #6d5a72; --soleil: #ffe9c4;
+    --colline-1: #324a63; --brume-1: #5b5570; --horizon: #23394e; --colline-2: #1e3a49; --brume-2: #3c4c60; --colline-3: #163039; --brume-3: #2b4450;
+    --crete: #0a1f22; --coureur: #061416; --tulipe: #ff6a5c; --tige: #5da380; --voile: #cfdde2; --eau: #27475d; --reflet: #8d8fa3;
+    --fleur-velo: #f0b04a; --fleur-natation: #6aa8e6; --fleur-brick: #b495dd;
+    --pre-1: #2c5148; --pre-2: #24463e; --pre-3: #1c3a34;
   }
-  .der { --ciel-haut: #102a4d; --ciel-bas: #3f6c93; --loin: #234a4c; --loin-pale: #2b575a; }
+  .der { --ciel-1: #0c2436; --ciel-2: #24425c; --ciel-3: #557089; --colline-1: #2c4a62; --brume-1: #46617a; --horizon: #1e3950; --colline-2: #1b3a48; --eau: #24485f; }
 }
-.krikri .cuisse { transform: rotate(-38deg); } .krikri .cuisse.loin { transform: rotate(30deg); }
-.krikri .tibia { transform: rotate(22deg); } .krikri .loin .tibia { transform: rotate(62deg); }
-.krikri .bras { transform: rotate(38deg); } .krikri .bras.loin { transform: rotate(-42deg); }
-.krikri .avant-bras { transform: rotate(-84deg); }
-.krikri .fleur { transform-origin: 4px -97px; }
-.krikri.courant, .krikri.court { animation: rebond .34s ease-in-out infinite alternate; }
-.krikri.courant .cuisse, .krikri.court .cuisse { animation: cuisse .68s ease-in-out infinite; }
-.krikri.courant .tibia, .krikri.court .tibia { animation: tibia .68s ease-in-out infinite; }
-.krikri.courant .bras, .krikri.court .bras { animation: bras .68s ease-in-out infinite; }
-.krikri.courant .loin, .krikri.courant .loin .tibia, .krikri.court .loin, .krikri.court .loin .tibia { animation-delay: -.34s; }
-.krikri.courant .fleur, .krikri.court .fleur { animation: fleur .68s ease-in-out infinite; }
+.krikri .cuisse { transform: rotate(-58deg); } .krikri .cuisse.loin { transform: rotate(24deg); }
+.krikri .tibia { transform: rotate(74deg); } .krikri .loin .tibia { transform: rotate(28deg); }
+.krikri .pied-krikri { transform: rotate(8deg); } .krikri .loin .pied-krikri { transform: rotate(26deg); }
+.krikri .bras { transform: rotate(46deg); } .krikri .bras.loin { transform: rotate(-34deg); }
+.krikri .avant-bras { transform: rotate(-96deg); }
+.krikri .porte { transform: rotate(136deg); }
+.krikri .ruban { transform-origin: 5px -96px; }
+.krikri.courant, .krikri.court { animation: rebond .36s ease-in-out infinite alternate; }
+.krikri.courant .cuisse, .krikri.court .cuisse { animation: cuisse .72s ease-in-out infinite; }
+.krikri.courant .tibia, .krikri.court .tibia { animation: tibia .72s ease-in-out infinite; }
+.krikri.courant .bras, .krikri.court .bras { animation: bras .72s ease-in-out infinite; }
+.krikri.courant .loin, .krikri.courant .loin .tibia, .krikri.court .loin, .krikri.court .loin .tibia { animation-delay: -.36s; }
+.krikri.courant .ruban, .krikri.court .ruban { animation: ruban .72s ease-in-out infinite; }
 /* À l'accueil il ne court que quelques secondes : ni distraction, ni batterie gaspillée. */
-.krikri.court, .krikri.court :is(.cuisse, .tibia, .bras, .fleur) { animation-iteration-count: 6; }
+.krikri.court, .krikri.court :is(.cuisse, .tibia, .bras, .ruban) { animation-iteration-count: 6; }
 .krikri.court { animation-iteration-count: 12; }
-.krikri.bravo .bras { transform: rotate(148deg); } .krikri.bravo .bras.loin { transform: rotate(-126deg); } .krikri.bravo .avant-bras { transform: rotate(-12deg); }
-.krikri.bravo .cuisse { transform: rotate(-9deg); } .krikri.bravo .cuisse.loin { transform: rotate(11deg); } .krikri.bravo .tibia, .krikri.bravo .loin .tibia { transform: rotate(3deg); }
-@keyframes cuisse { 0%, 100% { transform: rotate(-38deg); } 50% { transform: rotate(34deg); } }
-@keyframes tibia { 0%, 100% { transform: rotate(14deg); } 25% { transform: rotate(12deg); } 50% { transform: rotate(42deg); } 75% { transform: rotate(96deg); } }
-@keyframes bras { 0%, 100% { transform: rotate(40deg); } 50% { transform: rotate(-44deg); } }
-@keyframes rebond { from { transform: translateY(0); } to { transform: translateY(-4px); } }
-@keyframes fleur { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(7deg); } }
+.krikri.bravo .bras { transform: rotate(-122deg); } .krikri.bravo .bras.loin { transform: rotate(148deg); } .krikri.bravo .avant-bras { transform: rotate(-26deg); } .krikri.bravo .loin .avant-bras { transform: rotate(16deg); }
+.krikri.bravo .cuisse { transform: rotate(-10deg); } .krikri.bravo .cuisse.loin { transform: rotate(9deg); } .krikri.bravo .tibia, .krikri.bravo .loin .tibia { transform: rotate(2deg); }
+.krikri.bravo .porte { transform: rotate(-158deg); }
+.krikri.bravo .pied-krikri, .krikri.bravo .loin .pied-krikri { transform: rotate(0deg); }
+@keyframes cuisse { 0%, 100% { transform: rotate(-58deg); } 50% { transform: rotate(24deg); } }
+@keyframes tibia { 0%, 100% { transform: rotate(74deg); } 25% { transform: rotate(16deg); } 50% { transform: rotate(28deg); } 75% { transform: rotate(98deg); } }
+@keyframes bras { 0%, 100% { transform: rotate(46deg); } 50% { transform: rotate(-34deg); } }
+@keyframes rebond { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@keyframes ruban { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(8deg); } }

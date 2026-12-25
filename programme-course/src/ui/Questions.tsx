@@ -1,4 +1,4 @@
-/** Les questions, une par écran. Elles servent à l'accueil et dans « Mon profil ». Aucune ne porte sur les performances. */
+/** Les questions, une par écran. Elles servent à l'accueil et dans « Mon profil ». Aucune ne porte sur les performances. */
 import type { ReactNode } from 'react';
 import { PERSONNAGE } from '../config';
 import { VITESSE_VELO, allureNage, formatAllure } from '../moteur/allures';
@@ -22,7 +22,7 @@ export const versProfil = (r: Reponses): Profil => ({
 
 export interface Question {
   id: string;
-  /** Libellé court dans « Mon profil ». */
+  /** Libellé court dans « Mon profil ». */
   nom: string;
   titre: string;
   aide?: string;
@@ -38,12 +38,12 @@ const nage = (r: Reponses): number => r.nage ?? allureNage({ natation: { piscine
 
 export const QUESTIONS: Question[] = [
   {
-    id: 'piscine', nom: 'Piscine', titre: 'Peux-tu aller à la piscine ?', aide: 'Avant Rome, une seule fois toutes les deux semaines.', accueil: true, pret: (r) => r.piscine !== null,
+    id: 'piscine', nom: 'Piscine', titre: 'Peux-tu aller à la piscine ?', aide: 'Avant Rome, une fois toutes les deux ou trois semaines, pour reposer tes jambes.', accueil: true, pret: (r) => r.piscine !== null,
     resume: (r) => (r.piscine ? 'Oui' : 'Non'),
     champ: (r, maj) => <Choix nom="Piscine" options={[{ v: 'oui', l: 'Oui' }, { v: 'non', l: 'Non' }]} valeur={r.piscine === null ? null : r.piscine ? 'oui' : 'non'} onChange={(v) => maj({ piscine: v === 'oui' })} />,
   },
   {
-    id: 'materiel', nom: 'Vélo', titre: 'As-tu un vélo ?', aide: 'Avant Rome, une seule fois toutes les deux semaines.', accueil: true, pret: (r) => r.materiel !== null,
+    id: 'materiel', nom: 'Vélo', titre: 'As-tu un vélo ?', aide: 'Avant Rome, une fois par semaine au plus, tranquillement.', accueil: true, pret: (r) => r.materiel !== null,
     resume: (r) => VELO[r.materiel ?? 'aucun'],
     champ: (r, maj) => <Choix nom="Vélo" options={(['route', 'home_trainer', 'aucun'] as const).map((v) => ({ v, l: VELO[v] }))} valeur={r.materiel} onChange={(materiel) => maj({ materiel })} />,
   },
@@ -72,6 +72,6 @@ export const QUESTIONS: Question[] = [
   {
     id: 'prenom', nom: 'Prénom', titre: 'Comment t\'appelles-tu ?', accueil: false,
     resume: (r) => r.prenom || 'Aucun',
-    champ: (r, maj) => <div className="champ"><label htmlFor="prenom">Prénom</label><input id="prenom" value={r.prenom} maxLength={30} autoComplete="given-name" onChange={(e) => maj({ prenom: e.target.value })} /></div>,
+    champ: (r, maj) => <div className="champ-texte"><label htmlFor="prenom">Prénom</label><input id="prenom" value={r.prenom} maxLength={30} autoComplete="given-name" onChange={(e) => maj({ prenom: e.target.value })} /></div>,
   },
 ];

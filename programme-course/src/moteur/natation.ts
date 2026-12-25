@@ -1,14 +1,15 @@
 import { CONFIG } from '../config';
 import { allureNage, formatAllure, formatDuree } from './allures';
 import { PREMIERE_C, REPERES_C, SEMAINES, SEMAINE_HALF, SEMAINE_MARATHON, infoSemaine } from './calendrier';
+import { recetteDe } from './marathon';
 import type { Profil } from './types';
 
 /** Semaine où l'on nage 1 900 m d'une traite (mi-mai). */
 const COMPLETE = PREMIERE_C + REPERES_C.natationComplete - 1;
 
-/** Avant Rome, la natation ne revient que de temps en temps : une semaine sur deux, jamais celle de la course. */
+/** Avant Rome, la natation ne revient que de temps en temps, le lendemain d'une longue course (voir marathon.ts). */
 export const semaineDeNatation = (n: number): boolean =>
-  n < SEMAINE_MARATHON && n % CONFIG.natationToutesLes === 0;
+  n < SEMAINE_MARATHON && recetteDe(infoSemaine(n)).croisee?.sport === 'natation';
 
 const arrondir = (m: number): number => {
   const pas = m < 200 ? 25 : m < 1000 ? 50 : 100;

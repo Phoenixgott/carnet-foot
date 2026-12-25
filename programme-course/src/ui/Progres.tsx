@@ -4,10 +4,10 @@ import { dansCombien, NOMS_SEMAINES } from '../moteur/clair';
 import { ecartJours, formatDateCourte } from '../moteur/dates';
 import { calculerProgression } from '../moteur/progression';
 import { estJourJ } from '../moteur/seances';
-import type { Semaine, Suivi } from '../moteur/types';
+import type { Semaine, Sport, Suivi } from '../moteur/types';
 import { duree, nb } from './composants';
 import { useApp } from './contexte';
-import { Picto, Tulipe } from './dessins';
+import { Champ, Fleur, Picto } from './dessins';
 
 const minutesFaites = (s: Semaine, suivi: Suivi): number => s.seances
   .filter((x) => !estJourJ(x.type) && suivi[x.id]?.statut === 'fait').reduce((t, x) => t + (suivi[x.id]!.minutes ?? x.dureeMin), 0);
@@ -37,20 +37,31 @@ function Barres() {
   );
 }
 
+const COULEURS: { sport: Sport; nom: string; c: string }[] = [
+  { sport: 'course', nom: 'À pied', c: 'var(--tulipe)' }, { sport: 'velo', nom: 'Vélo', c: 'var(--fleur-velo)' }, { sport: 'natation', nom: 'Piscine', c: 'var(--fleur-natation)' }, { sport: 'brick', nom: 'Vélo puis course', c: 'var(--fleur-brick)' },
+];
+
 export function Progres() {
   const { etat, plan, aujourdhui } = useApp();
   const p = calculerProgression(plan, etat.suivi);
   const part = (p.points - p.depuis) / (p.prochain - p.depuis);
   const gagnees = p.badges.filter((b) => b.obtenu);
+  const sports = plan.flatMap((s) => s.seances).filter((x) => etat.suivi[x.id]?.statut === 'fait').map((x) => (x.type === 'half' ? 'brick' : x.sport));
+  const n = sports.length;
   return (
     <>
-      <header className="titre-page"><h1>Tes progrès</h1></header>
-      <section className="carte niveau">
-        <Tulipe niveau={p.niveau} />
-        <h2>{p.nomNiveau}</h2>
-        <p>Niveau {p.niveau}. Ta tulipe grandit à chaque séance faite.</p>
+      <header className="scene der">
+        <div className="scene-texte"><h1>Ton champ de tulipes</h1></div>
+        <Champ sports={sports} />
+      </header>
+      <section className="carte">
+        <p>{n ? <><b>{n} tulipe{n > 1 ? 's' : ''} plantée{n > 1 ? 's' : ''}.</b> Une nouvelle pousse à chaque séance faite.</> : <><b>Ton champ attend sa première tulipe.</b> Une tulipe pousse à chaque séance faite.</>}</p>
+        {n > 0 && <ul className="couleurs">{COULEURS.filter((c) => sports.includes(c.sport)).map((c) => <li key={c.sport}><svg viewBox="-11 -42 22 43" aria-hidden="true"><Fleur c={c.c} /></svg>{c.nom}</li>)}</ul>}
+      </section>
+      <section className="carte">
+        <h2>Niveau {p.niveau} : {p.nomNiveau}</h2>
         <div className="jauge" role="meter" aria-label="Avancée vers le niveau suivant" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}><i style={{ width: `${part * 100}%` }} /></div>
-        <p><b>Encore {p.prochain - p.points} points</b> pour le niveau {p.niveau + 1}</p>
+        <p>Encore <b>{p.prochain - p.points} points</b> pour le niveau {p.niveau + 1}.</p>
       </section>
       <div className="deux tuiles">
         <div className="carte"><b>{p.seancesFaites}</b>séance{p.seancesFaites > 1 ? 's' : ''} faite{p.seancesFaites > 1 ? 's' : ''}</div>

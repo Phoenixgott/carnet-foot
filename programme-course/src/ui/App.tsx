@@ -27,6 +27,7 @@ export function App({ initial }: { initial: Etat }) {
   const [onglet, setOnglet] = useState<Onglet>('jour');
   const [semaine, setSemaine] = useState<number | null>(null);
   const [tour, setTour] = useState(0);
+  const [explique, setExplique] = useState(false);
   const [rejouer, setRejouer] = useState(false);
   const [annonce, setAnnonce] = useState<string | null>(null);
 
@@ -81,22 +82,22 @@ export function App({ initial }: { initial: Etat }) {
     );
   }
 
-  // La couleur suit la course visée : rouge et or pour Rome, bleu pour le lac.
+  // Le paysage suit la course visée : les collines de Rome, puis le lac.
   const courante = plan.find((s) => s.fin >= aujourdhui);
   const vue = semaine ?? courante?.numero ?? plan.length;
   const theme = (onglet === 'programme' ? vue : courante?.numero ?? 99) <= SEMAINE_MARATHON ? 'rome' : 'der';
   const aValider = prochaineAValider(plan, etat.verrouillees, aujourdhui);
   // Appuyer sur un onglet ramène toujours à son premier écran.
-  const aller = (o: Onglet) => { setSemaine(null); setOnglet(o); setTour((n) => n + 1); };
+  const aller = (o: Onglet) => { setSemaine(null); setExplique(false); setOnglet(o); setTour((n) => n + 1); };
 
   return (
-    <Contexte.Provider value={{ etat, profil: etat.profil, plan, aujourdhui, agir, aller, ouvrirSemaine: (n) => { setSemaine(n); setOnglet('programme'); }, annoncer: setAnnonce }}>
+    <Contexte.Provider value={{ etat, profil: etat.profil, plan, aujourdhui, agir, aller, ouvrirSemaine: (n) => { setSemaine(n); setOnglet('programme'); }, expliquer: () => { aller('menu'); setExplique(true); }, annoncer: setAnnonce }}>
       <div className={`app ${theme}`}>
         <main key={onglet === 'menu' ? tour : onglet} className={onglet}>
           {onglet === 'jour' ? <Aujourdhui aValider={aValider} />
             : onglet === 'programme' ? <Programme key={vue} n={vue} aValider={aValider} onSemaine={setSemaine} />
               : onglet === 'progres' ? <Progres />
-                : <Menu onIntro={() => setRejouer(true)} />}
+                : <Menu onIntro={() => setRejouer(true)} explique={explique} />}
         </main>
         <nav aria-label="Navigation principale">{ONGLETS.map((o) => (
           <button key={o.id} type="button" aria-current={onglet === o.id ? 'page' : undefined} onClick={() => aller(o.id)}><Picto nom={o.picto} taille={30} /><span>{o.nom}</span></button>

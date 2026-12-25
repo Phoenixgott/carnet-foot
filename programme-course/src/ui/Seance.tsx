@@ -5,44 +5,51 @@ import { allureReelle, saisieDouteuse } from '../moteur/allures';
 import { RESSENTIS, allureClaire, etapesClaires, motsClairs, ressentiClair, titreClair } from '../moteur/clair';
 import { JOURS, ajouterJours, formatDateLongue } from '../moteur/dates';
 import { POINTS } from '../moteur/progression';
+import { pourquoi } from '../moteur/pourquoi';
+import { relief } from '../moteur/relief';
 import { estJourJ, libelleCreneau } from '../moteur/seances';
 import type { Seance, SuiviSeance } from '../moteur/types';
 import { Compteur, Feuille, distance, duree, majuscule, nb, souder } from './composants';
 import { useApp } from './contexte';
-import { Krikri, Picto, Visage } from './dessins';
+import { Bravo, Picto, Relief, Visage } from './dessins';
 
-/** La séance présentée comme un dossard de course, avec le déroulé en mots simples. */
+/** La séance : son relief (plus c'est haut, plus on force), puis ce qu'il y a à faire, et pourquoi. */
 export function CarteSeance({ s, quand, children }: { s: Seance; quand?: string; children?: ReactNode }) {
   const { profil } = useApp();
   const mots = motsClairs(s);
+  const etapes = etapesClaires(s);
+  const moments = relief(s);
+  const varie = moments.some((m) => m.effort >= 2);
   return (
-    <article className={`dossard sport-${s.sport}`}>
-      <i /><i /><i /><i />
-      <header><span>{quand ?? majuscule(formatDateLongue(s.date))}</span>{!estJourJ(s.type) && s.dureeMin < 120 && <span>{libelleCreneau(profil)}</span>}</header>
-      <div className="dossard-tete">
-        <span className={`rond grand sport-${s.sport}`}><Picto nom={s.sport} taille={48} /></span>
-        <h2>{titreClair(s)}</h2>
-      </div>
+    <article className={`fiche sport-${s.sport}`}>
+      <div className={`fiche-haut ${moments.length ? '' : 'nu'}`}>
+      <p className="fiche-quand"><Picto nom={s.sport} taille={28} /><span>{quand ?? majuscule(formatDateLongue(s.date))}{!estJourJ(s.type) && s.dureeMin < 120 && `, ${libelleCreneau(profil).toLowerCase()}`}</span></p>
+      <h2>{titreClair(s)}</h2>
       <dl className="chiffres">
         <div><dt>{estJourJ(s.type) ? 'Temps prévu' : 'Durée'}</dt><dd>{duree(s.dureeMin)}</dd></div>
         {s.type === 'half' ? null : s.sport === 'brick' ? <><div><dt>À vélo</dt><dd>{s.kmVelo} km</dd></div><div><dt>À pied</dt><dd>{nb(s.kmCourse)} km</dd></div></> : <div><dt>Distance</dt><dd>{distance(s)}</dd></div>}
       </dl>
-      <h3>{estJourJ(s.type) ? 'Le jour de la course' : 'Comment faire'}</h3>
-      <ol className="etapes">{etapesClaires(s).map((e, i) => (
-        <li key={i}>
+      {moments.length > 0 && <Relief moments={moments} titre={varie ? 'Le relief de ta séance' : 'Tranquille du début à la fin'} />}
+      </div>
+      <div className="fiche-bas">
+      {varie && <p className="note">Plus c'est haut, plus tu forces.</p>}
+      <ol className="etapes">{etapes.map((e, i) => (
+        <li key={i} className={e.fois || (varie && i === 1 && etapes.length === 3) ? 'fort' : ''}>
           <b>{souder(e.quoi)}</b>
           {e.fois !== undefined && <span className="fois">{e.fois} fois</span>}
           {e.lignes ? <ul>{e.lignes.map((l) => <li key={l.quoi}>{souder(l.quoi)}{l.allure && <small>{souder(l.allure)}</small>}</li>)}</ul>
             : (e.allure || e.note) && <small>{souder([e.allure, e.note].filter(Boolean).join(', '))}</small>}
         </li>
       ))}</ol>
-      <p className="conseil">{s.consigne}</p>
+      <p>{souder(s.consigne)}</p>
+      <div className="pourquoi"><h3>{estJourJ(s.type) ? 'Le grand jour' : 'Pourquoi cette séance ?'}</h3><p>{souder(pourquoi(s))}</p></div>
       {mots.length > 0 && !estJourJ(s.type) && (
         <details><summary>Un mot pas clair ?</summary>
           <dl className="mots">{mots.map((m) => <div key={m.mot}><dt>{m.mot}</dt><dd>{m.sens}</dd></div>)}</dl>
         </details>
       )}
       {children}
+      </div>
     </article>
   );
 }
@@ -72,7 +79,7 @@ export function ActionsSeance({ s, onNoter, onReporter }: { s: Seance; onNoter: 
   );
 }
 
-/** « Pas possible » : une autre date en un geste, ou on passe la séance. */
+/** « Pas possible » : une autre date en un geste, ou on passe la séance. */
 export function Reporter({ s, onFermer }: { s: Seance; onFermer: () => void }) {
   const { etat, plan, aujourdhui, agir, annoncer } = useApp();
   const jours = joursPossibles(etat, s, aujourdhui);
@@ -118,8 +125,7 @@ export function Noter({ s, onFermer }: { s: Seance; onFermer: () => void }) {
   if (etape === 'bravo') {
     return (
       <Feuille titre={`Bravo ${profil.prenom || PERSONNAGE.prenom} !`} onFermer={onFermer}>
-        <div className="bravo"><svg viewBox="-60 -138 120 146" aria-hidden="true"><circle cy="-62" r="60" fill="var(--halo)" /><Krikri allure="bravo" /></svg>
-          <p><b>+{points} points</b> pour ta tulipe</p></div>
+        <div className="bravo"><Bravo /><p>Une tulipe de plus dans ton champ. <b>+{points} points</b></p></div>
         <div className="pile">
           <button type="button" className="principal" onClick={onFermer}>Terminer</button>
           <button type="button" className="secondaire deux-lignes" onClick={() => setEtape('mesures')}>Ajouter la distance et le temps<small>Facultatif, si tu as une montre</small></button>

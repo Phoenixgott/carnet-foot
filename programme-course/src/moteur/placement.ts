@@ -4,7 +4,8 @@ import type { Cle, Phase, TypeSeance } from './types';
 export interface APlacer { cle: Cle; type: TypeSeance; fixe?: number }
 
 const PREFERES: Record<Phase, Partial<Record<Cle, number>>> = {
-  A: { qualite: 1, natation: 2, velo: 2, footing: 4, extra: 3, longue: 6 },
+  // Piscine le lendemain de la longue course, vélo le lendemain de la séance qui fait progresser.
+  A: { qualite: 1, natation: 0, velo: 2, footing: 4, extra: 3, longue: 6 },
   B: { footing: 1, natation: 3, velo: 5, extra: 6 },
   C: { natation: 1, velo: 2, footing: 3, natation2: 4, velo_long: 5, longue: 6 },
 };
@@ -18,7 +19,11 @@ function cout(items: APlacer[], jours: number[], phase: Phase): number {
     if (estIntense(a.type) && jours[i] === 0) c += 2;
     for (let k = i + 1; k < items.length; k++) {
       const b = items[k]!;
-      if (Math.abs(jours[i]! - jours[k]!) !== 1) continue;
+      const ecart = jours[k]! - jours[i]!;
+      if (Math.abs(ecart) !== 1) continue;
+      // Avant Rome, pas de vélo la veille d'une séance qui compte : les jambes doivent être fraîches.
+      const [veille, lendemain] = ecart === 1 ? [a, b] : [b, a];
+      if (phase === 'A' && veille.type === 'velo_facile' && estExigeante(lendemain.type)) c += 3;
       if (estIntense(a.type) && estIntense(b.type)) c += 12;
       else if ((estIntense(a.type) || estIntense(b.type)) && estExigeante(a.type) && estExigeante(b.type)) c += 6;
       else if (estExigeante(a.type) && estExigeante(b.type)) c += phase === 'C' ? 0 : 4; // en half, vélo long samedi puis course longue dimanche : voulu

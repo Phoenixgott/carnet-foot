@@ -9,11 +9,11 @@ import { type NomPicto, Picto } from './dessins';
 
 export { nb };
 export const majuscule = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
-/** Espaces insécables : « 19 km » ou « 1 h 50 » ne se coupe jamais en bout de ligne. */
-export const souder = (t: string): string => t.replace(/(\d) (?=(\d{3}|h|min|m|km|km\/h|secondes|heures?)(?![a-zà-ü]))/g, '$1\u00a0').replace(/(\d\u00a0(?:h|min)) (?=\d)/g, '$1\u00a0');
+/** Espaces insécables : « 19 km » ou « 1 h 50 » ne se coupe jamais en bout de ligne. */
+export const souder = (t: string): string => t.replace(/ (?=[?!:»])/g, '\u00a0').replace(/(\d) (?=(\d{3}|h|min|m|km|km\/h|secondes|heures?)(?![a-zà-ü]))/g, '$1\u00a0').replace(/(\d\u00a0(?:h|min)) (?=\d)/g, '$1\u00a0');
 export const duree = (min: number): string => souder(dureeClaire(formatDuree(min)));
 
-/** « 8,5 km », « 1 000 m », « 45 km + 2,5 km à pied ». */
+/** « 8,5 km », « 1 000 m », « 45 km + 2,5 km à pied ». */
 export function distance(s: Seance): string {
   if (s.sport === 'natation') return souder(`${s.mNatation.toLocaleString('fr-FR')} m`);
   if (s.sport === 'velo') return souder(`${s.kmVelo} km`);
@@ -29,7 +29,7 @@ export function LigneSeance({ s, suivi, onClick, jour = true }: { s: Seance; sui
   const etat = suivi?.statut === 'fait' ? 'Faite' : suivi ? 'Pas faite, ce n\'est pas grave' : null;
   return (
     <button type="button" className={`ligne ${suivi ? 'notee' : ''}`} onClick={onClick}>
-      <span className={`rond sport-${s.sport}`}><Picto nom={suivi?.statut === 'fait' ? 'coche' : s.sport} /></span>
+      <span className={`rond sport-${s.sport} ${suivi?.statut === 'fait' ? 'faite' : ''}`}><Picto nom={suivi?.statut === 'fait' ? 'coche' : s.sport} /></span>
       <span className="ligne-corps">
         {jour && <small>{majuscule(JOURS[s.jour]!)} {formatDateCourte(s.date)}</small>}
         <b>{titreClair(s)}</b>

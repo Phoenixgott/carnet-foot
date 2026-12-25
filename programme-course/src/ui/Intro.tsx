@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { CONFIG, NOM_APP, PERSONNAGE } from '../config';
 import { formatDateLongue } from '../moteur/dates';
-import { CielIntro, Krikri, Monde } from './dessins';
+import { Krikri, Monde } from './dessins';
 
 const DUREE = 7000; // ms : le même temps que l'animation « defile » dans style.css
 
-/** Le petit film du début, comme un jeu vidéo : Krikri court de Rome au lac du Der. */
+/** Le petit film du début : au lever du soleil, Krikri court de Rome au lac du Der. */
 export function Intro({ onFin }: { onFin: () => void }) {
   const fixe = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches).current;
   const [fini, setFini] = useState(fixe);
@@ -16,7 +16,6 @@ export function Intro({ onFin }: { onFin: () => void }) {
   }, [fixe]);
   return (
     <div className={`intro ${fini ? 'finie' : ''}`}>
-      <div className="intro-ciel"><CielIntro /></div>
       <div className="intro-haut">
         <p className="intro-niveau"><b>Niveau 1</b><span aria-hidden="true"><i /></span></p>
         <h1>{NOM_APP}</h1>

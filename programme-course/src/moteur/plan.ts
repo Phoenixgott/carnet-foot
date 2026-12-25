@@ -1,14 +1,15 @@
 import { CONFIG } from '../config';
 import { allureFacile, formatDuree, vitessesVelo } from './allures';
-import { type InfoSemaine, NB_C, NB_CHARGE_A, PREMIERE_C, REPERES_C, SEMAINES, SEMAINE_RECUP, courseDeLaSemaine } from './calendrier';
+import { type InfoSemaine, PREMIERE_C, REPERES_C, SEMAINES, SEMAINE_RECUP, courseDeLaSemaine } from './calendrier';
 import { dureeClaire } from './clair';
 import { ecartJours } from './dates';
-import { continuNatation, minutesNatation, semaineDeNatation } from './natation';
+import { partAffutage, recetteDe } from './marathon';
+import { continuNatation, minutesNatation } from './natation';
 import { type APlacer, interdit, placer } from './placement';
 import { NOMS_TYPES, type ContexteSeance, type Dose, arrondi, creerSeance, estIntense, estJourJ, plancher, sportDe } from './seances';
 import type { Ajustement, Cle, ContextePlan, Phase, Profil, Seance, Semaine, Suivi, TypeSeance } from './types';
 
-const { departKm, departLongueKm, picKm } = CONFIG.programme;
+const { departMin, departLongueMin } = CONFIG.programme;
 
 export const AJUSTEMENT_NEUTRE: Ajustement = {
   version: 'normale', facteur: 1, sansIntensite: false, nbSeances: null,
@@ -77,24 +78,15 @@ function modele(info: InfoSemaine, nb: number, p: Profil): APlacer[] {
     return liste.slice(0, Math.max(1, nb));
   }
   if (info.phase === 'A') {
-    const i = info.numPhase;
-    // Trois courses, plus une séance qui alterne : piscine une semaine, vélo la suivante.
-    const quatrieme = semaineDeNatation(info.numero) && natation.length ? natation : velo;
+    const r = recetteDe(info);
+    // Trois courses, plus une séance sans choc : vélo ou piscine selon la semaine, ou rien juste avant Rome.
+    const quatrieme = !r.croisee || nb < 4 ? [] : r.croisee.sport === 'natation' ? (natation.length ? natation : velo) : velo.length ? velo : natation;
     if (info.type === 'course') {
       const avant: APlacer[] = [{ cle: 'footing', type: 'footing' }, { cle: 'qualite', type: 'footing' }];
       return [{ cle: 'jour_j', type: 'marathon', fixe: course!.jour }, ...avant.slice(0, Math.max(1, nb - 1))];
     }
-    // Semaine 1 : accélérations. Fractionné court en 2, 4 et 6, allure semi en 3, 5 et 7, rappel d'allure marathon à l'affûtage.
-    const qualite: TypeSeance =
-      info.type === 'affutage' ? 'allure_marathon' : i % 2 === 0 ? 'fractionne' : i >= 3 ? 'allure_semi' : 'footing';
-    const liste: APlacer[] = [
-      { cle: 'longue', type: 'longue' },
-      { cle: 'qualite', type: qualite },
-      { cle: 'footing', type: 'footing' },
-      ...quatrieme,
-      { cle: 'extra', type: 'footing' },
-    ];
-    return liste.slice(0, nb);
+    const courses: APlacer[] = [{ cle: 'longue', type: 'longue' }, { cle: 'qualite', type: r.qualite.type }, { cle: 'footing', type: 'footing' }];
+    return [...courses.slice(0, nb), ...quatrieme, ...(nb >= 5 ? [{ cle: 'extra', type: 'footing' } as const] : [])];
   }
   // Phase C
   const i = info.numPhase;
@@ -129,53 +121,49 @@ const ADOUCI: Partial<Record<TypeSeance, TypeSeance>> = { fractionne: 'footing',
 
 interface Reference { plafond: number; reference: number; longuePrecedenteKm: number }
 
-/** Répartit les km de course de la phase marathon. */
-function dosesA(info: InfoSemaine, items: APlacer[], ref: Reference, facteur: number, facile: number): Map<Cle, Dose> {
-  const d = new Map<Cle, Dose>();
-  const courses = items.filter((i) => sportDe(i.type) === 'course' && !estJourJ(i.type));
-  let autres = courses.filter((i) => i.type !== 'longue');
-  const aLongue = courses.some((i) => i.type === 'longue');
-  const rang = info.type === 'charge'
-    ? info.rangCharge
-    : SEMAINES.filter((s) => s.phase === 'A' && s.type === 'charge' && s.numero < info.numero).length - 1;
-  const avance = NB_CHARGE_A > 1 ? rang / (NB_CHARGE_A - 1) : 1;
+/**
+ * Durées des courses de la phase marathon : celles de la recette, réduites si besoin pour respecter les règles de charge
+ * (10 % de plus au maximum, semaine légère, repos avant la course). Par crans de 5 min.
+ */
+function dosesA(info: InfoSemaine, items: APlacer[], ref: Reference, facteur: number, ctx: ContexteSeance): Map<Cle, Dose> {
+  const r = recetteDe(info);
+  const kmDe = (i: APlacer, minutes: number) => creerSeance(i.cle, i.type, { minutes }, ctx).kmCourse;
+  // Longue course : 10 % de plus que la plus longue des 30 derniers jours, au demi-kilomètre près.
+  const longueMaxKm = ref.longuePrecedenteKm * (info.rangCharge === 0 ? 1 : 1 + CONFIG.hausseMax) + 0.5;
+  const longueDe = (i: APlacer) => { let m = Math.min(r.longue, CONFIG.longueMaxMin); while (m > 30 && kmDe(i, m) > longueMaxKm) m -= 5; return m; };
+  const voulu = (i: APlacer): number =>
+    i.type === 'longue' ? longueDe(i) : i.cle === 'longue' ? 60 : i.cle === 'qualite' ? r.qualite.min : i.cle === 'extra' ? Math.max(20, r.footing - 10) : r.footing;
+  const plafond = facteur * (info.type === 'charge' ? ref.plafond
+    : info.type === 'allegee' ? ref.reference * CONFIG.semaineAllegee
+      : info.type === 'affutage' ? ref.reference * partAffutage(info.avant) : Math.min(12, ref.reference * 0.25));
 
-  let total: number;
-  if (info.type === 'charge') {
-    // Montée régulière, de la première semaine au pic que demande le but.
-    const hausse = Math.min(1 + CONFIG.hausseMax, (picKm / departKm) ** (1 / Math.max(1, NB_CHARGE_A - 1)));
-    total = Math.min(departKm * hausse ** rang, ref.plafond);
-  } else if (info.type === 'allegee') total = ref.reference * CONFIG.semaineAllegee;
-  else if (info.type === 'affutage') total = ref.reference * CONFIG.semaineAffutage;
-  else total = Math.min(12, ref.reference * 0.25);
-  total = plancher(total * facteur, 0.5);
-
-  const longueMax = Math.min(
-    CONFIG.longueMaxKm,
-    (CONFIG.longueMaxMin * 60) / facile,
-    ref.longuePrecedenteKm * (rang === 0 ? 1 : 1 + CONFIG.hausseMax),
-    info.type === 'affutage' ? 12 : Infinity,
-  );
-  const partLongue = info.type === 'affutage' ? 0.5 : 0.5 + 0.12 * avance;
-  const longue = plancher(Math.min(total * partLongue, longueMax), 0.5);
-  if (aLongue) d.set(courses.find((i) => i.type === 'longue')!.cle, { km: longue });
-
-  // Les autres courses restent courtes (1h15 environ) : on préfère courir moins que trop long en semaine.
-  const court = (75 * 60) / facile;
-  const maxAutre = info.type === 'course' ? 7 : plancher(Math.max(Math.min(longue * 0.8, court), 4), 0.5);
-  let reste = total - longue;
-  if (info.type === 'course') reste = total;
-  // Mieux vaut une sortie de moins que des sorties de 1 km : les séances sans dose sont retirées.
-  autres = autres.slice(0, Math.max(1, Math.floor(reste / 2.5)));
-  autres.forEach((i, k) => {
-    const restantes = autres.length - k;
-    const poids = estIntense(i.type) ? 1.1 : 1;
-    const km = k === autres.length - 1 ? reste : arrondi((reste / restantes) * poids, 0.5);
-    const dose = Math.min(Math.max(1, km), maxAutre);
-    reste -= dose;
-    d.set(i.cle, { km: dose });
-  });
-  return d;
+  let courses = items.filter((i) => sportDe(i.type) === 'course' && !estJourJ(i.type)).map((i) => ({ i, but: voulu(i), m: 0 }));
+  const km = (x: (typeof courses)[number], m = x.m) => kmDe(x.i, m);
+  const total = () => courses.reduce((s, x) => s + km(x), 0);
+  const court = info.type === 'course' ? 15 : 20;
+  for (;;) {
+    const somme = (l: typeof courses) => l.reduce((s, x) => s + km(x, x.but * facteur), 0);
+    const longue = courses.filter((x) => x.i.type === 'longue');
+    const autres = courses.filter((x) => x.i.type !== 'longue');
+    const [L, O] = [somme(longue), somme(autres)];
+    // Semaine trop chargée : on raccourcit d'abord les autres courses, d'un quart au plus. La longue compte le plus.
+    let [pl, po] = [1, 1];
+    if (info.type === 'allegee' || !L) pl = po = plafond / (L + O);
+    else if (L + O > plafond) { const o = Math.max(0.75 * O, plafond - L); [pl, po] = [Math.min(1, (plafond - o) / L), O ? o / O : 1]; }
+    const part = (x: (typeof courses)[number]) => facteur * (info.type === 'allegee' ? pl : Math.min(1, x.i.type === 'longue' ? pl : po));
+    // Mieux vaut une sortie de moins que des sorties d'un quart d'heure.
+    if (courses.length > 2 && courses.some((x) => x.but * part(x) < court)) { courses = courses.slice(0, -1); continue; }
+    for (const x of courses) { x.but *= part(x); x.m = Math.max(court, plancher(x.but, 5)); }
+    break;
+  }
+  // Trop : on raccourcit la séance la plus loin au-dessus de sa cible. Pas assez : on rallonge celle qui a le plus perdu aux arrondis.
+  while (total() > plafond + 1e-9 && courses.some((x) => x.m > 15)) {
+    courses.filter((x) => x.m > 15).sort((x, y) => (y.m - y.but) - (x.m - x.but) || y.m - x.m)[0]!.m -= 5;
+  }
+  for (const x of [...courses].sort((a, b) => (b.but - b.m) - (a.but - a.m))) {
+    if (x.but - x.m > 2 && total() - km(x) + km(x, x.m + 5) <= plafond + 1e-9) x.m += 5;
+  }
+  return new Map(courses.map((x) => [x.i.cle, { minutes: x.m }]));
 }
 
 /** Répartit les minutes de la phase half. */
@@ -320,7 +308,7 @@ function construireSemaine(info: InfoSemaine, c: Contexte, ref: Reference): Sema
   const ctx: ContexteSeance = { info, profil: p, objectifMin: c.objectifMin, sansIntensite: adj.sansIntensite };
   let doses: Map<Cle, Dose>;
   if (info.phase === 'A') {
-    doses = dosesA(info, items, ref, adj.facteur, facile);
+    doses = dosesA(info, items, ref, adj.facteur, ctx);
     items = items.filter((i) => sportDe(i.type) !== 'course' || estJourJ(i.type) || doses.has(i.cle) || parCle.has(i.cle));
   }
   else if (info.phase === 'B') {
@@ -332,22 +320,14 @@ function construireSemaine(info: InfoSemaine, c: Contexte, ref: Reference): Sema
   const seances = items.map((i) => {
     const dose = { ...doses.get(i.cle) };
     if (info.phase === 'A' && sportDe(i.type) !== 'course') {
-      if (sportDe(i.type) === 'velo') dose.minutes = i.cle === 'longue' ? 90 : 50;
-      else dose.minutes = Math.min(40, minutesNatation(continuNatation(info.numero, p), p));
-      if (info.type === 'course') dose.minutes = Math.min(30, dose.minutes);
+      const { croisee } = recetteDe(info);
+      dose.minutes = info.type === 'course' ? 30 : i.cle === 'longue' ? 90 : croisee?.sport === sportDe(i.type) ? croisee.min : 45;
+      if (sportDe(i.type) === 'natation') dose.minutes = Math.min(40, dose.minutes);
       dose.minutes = Math.max(20, arrondi(dose.minutes * Math.max(0.6, adj.facteur), 5));
     }
     return parCle.get(i.cle) ?? creerSeance(i.cle, i.type, dose, ctx, places.get(i.cle)!);
   }).sort((a, b) => a.jour - b.jour);
 
-  if (info.type === 'allegee') messages.push('Semaine plus légère : un quart d\'entraînement en moins, pour que le corps récupère.');
-  if (info.type === 'affutage') messages.push('Deux fois moins d\'entraînement, pour arriver reposé. Avoir l\'impression de ne pas en faire assez est normal.');
-  if (info.phase === 'B') {
-    messages.push(info.numPhase === 1
-      ? 'Une semaine sans courir : après un marathon, le repos répare mieux que les footings. Bouge un peu si tu en as envie, sans forcer.'
-      : 'Reprise très douce : la préparation du triathlon commence la semaine suivante.');
-  }
-  if (info.phase === 'C' && info.numPhase === 1) messages.push(`Début des ${NB_C} semaines pour le triathlon : tout est facile, on reprend doucement.`);
   return finaliser(info, seances, ref.plafond, messages);
 }
 
@@ -369,7 +349,9 @@ function finaliser(info: InfoSemaine, seances: Seance[], plafond: number, messag
 export function genererPlan(c: Contexte): Semaine[] {
   const plan: Semaine[] = [];
   const charges: Charge[] = [];
-  const minutesBase = (departKm * allureFacile(c.objectifMin)) / 60;
+  const facile = allureFacile(c.objectifMin);
+  const departKm = (departMin * 60) / facile;
+  const departLongueKm = (departLongueMin * 60) / facile;
 
   for (const info of SEMAINES) {
     const n = info.numero;
@@ -377,14 +359,14 @@ export function genererPlan(c: Contexte): Semaine[] {
     const premiereC = n === PREMIERE_C;
     // Référence : la plus grosse des 3 dernières semaines, pour ne pas repartir du creux d'une semaine allégée.
     // Les semaines de récupération ne comptent pas : on ne construit rien dessus.
-    const recul = premiereC ? CONFIG.semainesRecup + 3 : 3;
+    const recul = premiereC ? CONFIG.semainesRecup + 4 : 3; // jusqu'à la dernière grosse semaine avant Rome
     const fenetre = charges.slice(Math.max(0, n - 1 - recul)).filter((_, k, t) => SEMAINES[n - 1 - t.length + k]!.phase !== 'B');
     const lire = (x: Charge) => (enC ? x.minutes : x.km);
     let reference = Math.max(0, ...fenetre.map(lire));
     if (!enC && n <= 3) reference = Math.max(reference, n === 1 ? departKm : 0);
     if (premiereC) reference *= 0.9;
     // Après une longue coupure, on repart à 70 % de la base, jamais de zéro.
-    reference = Math.max(reference, enC ? Math.min(120, 0.7 * minutesBase) : 0.7 * departKm);
+    reference = Math.max(reference, enC ? Math.min(120, 0.7 * departMin) : 0.7 * departKm);
 
     const gel = (c.ajustements[n - 1]?.gel ?? false) || ressentiEleve(plan[n - 2], c.suivi);
     const hausse = gel || premiereC || n === 1 ? 1 : 1 + (enC ? CONFIG.hausseMaxHalf : CONFIG.hausseMax);
@@ -398,7 +380,7 @@ export function genererPlan(c: Contexte): Semaine[] {
     }
     plan.push(semaine);
     charges.push(c.depuis && info.fin < c.depuis && !c.verrouillees[n]
-      ? { km: departKm, minutes: minutesBase, longueKm: departLongueKm }
+      ? { km: departKm, minutes: departMin, longueKm: departLongueKm }
       : chargeEffective(semaine, c));
   }
   return plan;

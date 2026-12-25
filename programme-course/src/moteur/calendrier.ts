@@ -12,6 +12,8 @@ export interface InfoSemaine {
   fin: string;
   /** Rang parmi les semaines de charge de la phase (0, 1, 2...), -1 sinon. */
   rangCharge: number;
+  /** Semaines restantes avant celle de la course de la phase (0 = semaine de la course). */
+  avant: number;
 }
 
 const semaineDe = (date: string): number => Math.floor(ecartJours(CONFIG.debut, date) / 7) + 1;
@@ -23,9 +25,16 @@ export const SEMAINE_HALF = semaineDe(CONFIG.half.date);
 export const NB_A = SEMAINE_MARATHON;
 export const NB_C = SEMAINE_HALF - PREMIERE_C + 1;
 
-/** 3 semaines de charge, 1 allégée ; puis affûtage et course. */
-const typeDans = (i: number, nb: number): TypeSemaine =>
-  i === nb ? 'course' : i === nb - 1 ? 'affutage' : i % 4 === 0 ? 'allegee' : 'charge';
+/**
+ * Triathlon : 3 semaines de charge, 1 allégée ; puis affûtage et course.
+ * Marathon : la plus longue course tombe 3 semaines avant, puis deux semaines pour se reposer. Les semaines légères se comptent à rebours.
+ */
+const typeDans = (i: number, nb: number, phase: Phase): TypeSemaine => {
+  const avant = nb - i;
+  if (avant === 0) return 'course';
+  if (phase === 'A') return avant <= 2 ? 'affutage' : avant % 4 === 1 && i > 2 ? 'allegee' : 'charge';
+  return avant === 1 ? 'affutage' : i % 4 === 0 ? 'allegee' : 'charge';
+};
 
 export const SEMAINES: InfoSemaine[] = Array.from({ length: SEMAINE_HALF }, (_, k) => {
   const numero = k + 1;
@@ -33,16 +42,14 @@ export const SEMAINES: InfoSemaine[] = Array.from({ length: SEMAINE_HALF }, (_, 
   const phase: Phase = numero <= NB_A ? 'A' : numero < PREMIERE_C ? 'B' : 'C';
   const numPhase = phase === 'A' ? numero : phase === 'B' ? numero - NB_A : numero - PREMIERE_C + 1;
   const nb = phase === 'A' ? NB_A : NB_C;
-  const type: TypeSemaine = phase === 'B' ? 'recuperation' : typeDans(numPhase, nb);
+  const type: TypeSemaine = phase === 'B' ? 'recuperation' : typeDans(numPhase, nb, phase);
   let rangCharge = -1;
   if (type === 'charge') {
     rangCharge = 0;
-    for (let i = 1; i < numPhase; i++) if (typeDans(i, nb) === 'charge') rangCharge++;
+    for (let i = 1; i < numPhase; i++) if (typeDans(i, nb, phase) === 'charge') rangCharge++;
   }
-  return { numero, phase, numPhase, type, debut, fin: ajouterJours(debut, 6), rangCharge };
+  return { numero, phase, numPhase, type, debut, fin: ajouterJours(debut, 6), rangCharge, avant: nb - numPhase };
 });
-
-export const NB_CHARGE_A = SEMAINES.filter((s) => s.phase === 'A' && s.type === 'charge').length;
 
 /** Repères de la phase half, comptés depuis la fin. Sur 12 semaines : 7, 3, 9, 5 et 10. */
 export const REPERES_C = {

@@ -13,7 +13,7 @@ const validerJusqua = (n: number, date = J) => {
 };
 const fait = { statut: 'fait', ressenti: 5, km: null, minutes: null, noteLe: J } as const;
 
-describe('passage à la version 1.4.0', () => {
+describe('passage à une nouvelle version du programme', () => {
   /** Une sauvegarde de la 1.3.0 : profil de performances, objectif de repli, renforcement validé. */
   const ancienne = () => {
     let e = validerJusqua(3);
@@ -28,13 +28,21 @@ describe('passage à la version 1.4.0', () => {
   };
   test('le programme est refait à partir du but, 4h15, sans performances ni renforcement', () => {
     const lue = lireSauvegarde(ancienne())!;
-    expect([lue.programme, lue.objectifMin, lue.taille]).toEqual([3, 255, 2]);
+    expect([lue.programme, lue.objectifMin, lue.taille]).toEqual([4, 255, 2]);
     expect(Object.keys(lue.profil!).sort()).toEqual(['creneau', 'joursIndisponibles', 'natation', 'prenom', 'velo']);
     expect(Object.keys(lue.verrouillees)).toEqual(['1']); // une séance y est notée
     expect(lue.verrouillees[1]!.seances).toHaveLength(4);
     expect(Object.keys(lue.suivi)).toHaveLength(1);
     expect(planDe(lue, J).slice(1).map((s) => s.kmCourse)).toEqual(planDe(depart, J).slice(1).map((s) => s.kmCourse));
     expect(lireSauvegarde(JSON.stringify(lue))).toEqual(lue);
+  });
+  test('depuis la 1.4.0 : le but choisi reste, les semaines sans séance notée sont refaites', () => {
+    let e = enregistrerProfil(validerJusqua(3), depart.profil!, 270, J);
+    e = noterSeance(e, planDe(e, J), e.verrouillees[1]!.seances[0]!, fait, J);
+    const lue = lireSauvegarde(JSON.stringify({ ...e, programme: 3 }))!;
+    expect([lue.programme, lue.objectifMin, Object.keys(lue.verrouillees)]).toEqual([4, 270, ['1']]);
+    expect(lue.suivi).toEqual(e.suivi);
+    expect(lue.rappels).toEqual(e.rappels);
   });
   test('changer de but refait les semaines pas encore acceptées', () => {
     const e = validerJusqua(1);

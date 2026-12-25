@@ -6,7 +6,7 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_tulipe",
-      "iconColor": "#B3202C"
+      "iconColor": "#0F5E59"
     }
   }
 }

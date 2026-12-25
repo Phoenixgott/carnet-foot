@@ -34,12 +34,11 @@ export const CONFIG = {
   },
   /**
    * Ce que demande le but, le même pour tous : le programme ne regarde jamais les performances.
-   * Marathon : de 32 à 48 km de course par semaine (45 en 3 sorties, car celles de semaine restent sous 1h15). Triathlon : première nage de 100 m, premier long vélo de 35 km.
+   * Première semaine : 3h20 de course, dont 1h40 d'une traite. La suite est dans src/moteur/marathon.ts.
+   * Triathlon : première nage de 100 m, premier long vélo de 35 km.
    */
-  programme: { departKm: 32, departLongueKm: 15, picKm: 48, departNageM: 100, departVeloKm: 35 },
+  programme: { departMin: 200, departLongueMin: 100, departNageM: 100, departVeloKm: 35 },
   seancesParSemaine: { A: 4, C: 5 },
-  /** Avant Rome : une natation toutes les N semaines. */
-  natationToutesLes: 2,
   /** Semaines de récupération après le marathon : la première sans courir. */
   semainesRecup: 2,
   /** Règles de charge. */
@@ -51,8 +50,9 @@ export const CONFIG = {
   /** Rappels programmés à l'avance, en jours. Recalculés à chaque ouverture de l'app. */
   rappelsJours: 42,
   semaineAllegee: 0.725, // -27,5 %, au milieu de la fourchette -25 / -30 %
+  /** Deux semaines avant Rome : un cinquième en moins. La semaine suivante : moitié moins. */
+  semaineDescente: 0.8,
   semaineAffutage: 0.5,
-  longueMaxKm: 30,
-  /** Aucune sortie longue au-delà de 2h45 (voir README, « Sources »). */
-  longueMaxMin: 165,
+  /** Aucune sortie longue au-delà de 2h30 avant Rome (voir README, « Sources »). */
+  longueMaxMin: 150,
 } as const;

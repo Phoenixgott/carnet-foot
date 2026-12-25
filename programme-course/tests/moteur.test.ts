@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CONFIG } from '../src/config';
+import { alluresDuPlan } from '../src/moteur/allures';
+import { relief } from '../src/moteur/relief';
 import { NB_C, SEMAINES, SEMAINE_HALF, SEMAINE_MARATHON } from '../src/moteur/calendrier';
 import { ecartJours, formatDate, jourSemaine } from '../src/moteur/dates';
 import { continuNatation } from '../src/moteur/natation';
@@ -24,6 +26,8 @@ for (const objectifMin of [210, 255, 285, 360]) {
 }
 const pourTous = (f: (plan: Semaine[], p: Profil, nom: string) => void) => { for (const x of PLANS) f(x.plan, x.p, x.nom); };
 const defaut = genererPlan(contexte(profil()));
+/** 1h40 à l'allure facile du but. */
+const kmDepart = (nom: string) => (CONFIG.programme.departLongueMin * 60) / alluresDuPlan(Number(/^\d+/.exec(nom)![0])).facile;
 
 describe('calendrier', () => {
   test('9 semaines jusqu\'au marathon, 14 de plus jusqu\'au half', () => {
@@ -55,7 +59,7 @@ describe('calendrier', () => {
 describe(`règles de charge (${PLANS.length} plans)`, () => {
   test('hausse plafonnée par rapport à la plus grosse des 3 semaines précédentes : 10 % en course, 15 % tous sports', () => {
     pourTous((plan, _p, nom) => {
-      expect(volumeSemaine(plan[0]!), nom).toBeLessThanOrEqual(CONFIG.programme.departKm);
+      expect(plan[0]!.seances.filter((s) => s.sport === 'course').reduce((t, s) => t + s.dureeMin, 0), nom).toBeLessThanOrEqual(CONFIG.programme.departMin);
       for (const phase of ['A', 'C'] as const) {
         const s = plan.filter((x) => x.phase === phase);
         s.forEach((x, i) => {
@@ -70,7 +74,7 @@ describe(`règles de charge (${PLANS.length} plans)`, () => {
     pourTous((plan, _p, nom) => {
       const km = plan.map((s) => Math.max(0, ...s.seances.filter((x) => x.type === 'longue').map((x) => x.kmCourse)));
       for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 16, 17, 18, 20, 21]) {
-        const avant = Math.max(CONFIG.programme.departLongueKm * (n < 9 ? 1 : 0.5), ...km.slice(Math.max(0, n - 5), n - 1));
+        const avant = Math.max(kmDepart(nom) * (n < 9 ? 1 : 0.5), ...km.slice(Math.max(0, n - 5), n - 1));
         expect(km[n - 1], `${nom}, S${n}`).toBeLessThanOrEqual(avant * 1.1 + 0.75); // arrondis à 5 min et 0,5 km
       }
     });
@@ -91,18 +95,22 @@ describe(`règles de charge (${PLANS.length} plans)`, () => {
       }
     });
   });
-  test('affûtage : volume divisé par deux au moins', () => {
+  test('avant Rome : un cinquième en moins, puis moitié moins au moins', () => {
     pourTous((plan, _p, nom) => {
-      for (const n of [8, 9]) expect(plan[n - 1]!.kmCourse, `${nom}, S${n}`).toBeLessThanOrEqual(plan[6]!.kmCourse / 2);
+      const pic = Math.max(...plan.slice(0, 6).map((s) => s.kmCourse));
+      expect(plan[6]!.kmCourse, `${nom}, S7`).toBeLessThanOrEqual(pic * 0.8 + 1e-6);
+      for (const n of [8, 9]) expect(plan[n - 1]!.kmCourse, `${nom}, S${n}`).toBeLessThanOrEqual(pic / 2 + 1e-6);
       for (const n of [22, 23]) expect(plan[n - 1]!.minutes, `${nom}, S${n}`).toBeLessThanOrEqual(Math.max(...plan.slice(18, 21).map((s) => s.minutes)) / 2);
     });
   });
-  test('sortie longue marathon : 2h45 environ et 30 km au plus, plus de 2 h avec une base correcte', () => {
+  test('longue course avant Rome : 2h30 au plus, la plus longue trois semaines avant', () => {
+    const longues = (plan: Semaine[]) => plan.slice(0, 8).map((x) => x.seances.find((s) => s.type === 'longue')?.dureeMin ?? 0);
     pourTous((plan, _p, nom) => {
-      for (const s of plan.slice(0, 9).flatMap((x) => x.seances)) if (s.type === 'longue') { expect(s.kmCourse, nom).toBeLessThanOrEqual(30); expect(s.dureeMin, nom).toBeLessThanOrEqual(170); }
+      const l = longues(plan);
+      expect(Math.max(...l), nom).toBeLessThanOrEqual(150);
+      expect(l.indexOf(Math.max(...l)), nom).toBe(5);
     });
-    const pic = Math.max(...defaut.slice(0, 9).flatMap((s) => s.seances).filter((s) => s.type === 'longue').map((s) => s.dureeMin));
-    expect(pic).toBeGreaterThanOrEqual(130);
+    expect(longues(defaut)).toEqual([100, 110, 120, 90, 130, 145, 110, 60]);
   });
   test('aucune durée ni distance absurde', () => {
     pourTous((plan, _p, nom) => {
@@ -147,20 +155,31 @@ describe('placement des séances', () => {
 
 describe('contenu des phases', () => {
   const types = (n: number) => defaut[n - 1]!.seances.map((s) => s.type);
-  test('phase marathon : 3 courses, plus une séance qui alterne vélo et piscine', () => {
+  test('phase marathon : 3 courses ; vélo le mercredi, piscine le lundi après la longue course, rien les deux dernières semaines', () => {
+    const croisees = defaut.slice(0, 9).map((s) => s.seances.filter((x) => x.sport !== 'course').map((x) => `${x.sport} ${x.jour}`).join());
+    expect(croisees).toEqual(['velo 2', 'natation 0', 'velo 2', 'natation 0', 'velo 2', 'velo 2', 'natation 0', '', '']);
     for (let n = 1; n <= 8; n++) {
-      expect(defaut[n - 1]!.seances.filter((s) => s.sport === 'course')).toHaveLength(3);
-      expect(defaut[n - 1]!.seances.filter((s) => s.sport !== 'course').map((s) => s.type)).toEqual([n % 2 ? 'velo_facile' : 'natation']);
+      expect(defaut[n - 1]!.seances.filter((s) => s.sport === 'course').map((s) => s.jour)).toEqual([1, 4, 6]);
+      expect(defaut[n - 1]!.seances.filter((s) => s.sport !== 'course').every((s) => s.intensite === 'facile' && s.dureeMin >= 35 && s.dureeMin <= 60)).toBe(true);
     }
-    const semaines = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-    expect(semaines.filter((n) => types(n).includes('fractionne'))).toEqual([2, 4, 6]);
-    expect(semaines.filter((n) => types(n).includes('allure_semi'))).toEqual([3, 5, 7]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((n) => defaut[n - 1]!.seances.find((s) => s.cle === 'qualite')!.type))
+      .toEqual(['allure_semi', 'fractionne', 'allure_semi', 'footing', 'allure_semi', 'allure_marathon', 'allure_semi', 'allure_marathon']);
     pourTous((plan, _p, nom) => { for (const s of plan.slice(0, 9)) expect(s.seances.filter((x) => x.sport !== 'course').length, nom).toBeLessThanOrEqual(1); });
   });
-  test('sans piscine, du vélo chaque semaine ; sans vélo, la piscine une semaine sur deux ; sans rien, que de la course', () => {
+  test('vélo jamais la veille de la longue course ni de la séance rapide, quels que soient les jours libres', () => {
+    for (const joursIndisponibles of [[], [2], [2, 3], [0, 2], [0, 3], [4]]) {
+      for (const s of genererPlan(contexte(profil({ joursIndisponibles }))).slice(0, 9)) {
+        for (const v of s.seances.filter((x) => x.type === 'velo_facile')) {
+          const lendemain = s.seances.find((x) => x.jour === v.jour + 1);
+          expect(lendemain && estExigeante(lendemain.type), `sans ${joursIndisponibles}, S${s.numero}`).toBeFalsy();
+        }
+      }
+    }
+  });
+  test('sans piscine, du vélo à la place ; sans vélo, la piscine à la place ; sans rien, que de la course', () => {
     const autres = (p: Partial<Profil>) => genererPlan(contexte(profil(p))).slice(0, 8).map((s) => s.seances.filter((x) => x.sport !== 'course').map((x) => x.sport).join());
-    expect(new Set(autres({ natation: { piscine: false } }))).toEqual(new Set(['velo']));
-    expect(autres({ velo: { materiel: 'aucun' } })).toEqual(['', 'natation', '', 'natation', '', 'natation', '', 'natation']);
+    expect(autres({ natation: { piscine: false } })).toEqual([...Array(7).fill('velo'), '']);
+    expect(autres({ velo: { materiel: 'aucun' } })).toEqual([...Array(7).fill('natation'), '']);
     expect(new Set(autres({ natation: { piscine: false }, velo: { materiel: 'aucun' } }))).toEqual(new Set(['']));
   });
   test('que de la course, du vélo et de la natation : aucun renforcement musculaire', () => {
@@ -170,17 +189,14 @@ describe('contenu des phases', () => {
       expect(JSON.stringify(seances), nom).not.toMatch(/renfo|gainage|fentes|mobilité|gym/i);
     });
   });
-  test('le plan part du but : 4h15 demande 45 km par semaine et une sortie longue de 2h30 à 2h45', () => {
-    expect(volumeSemaine(defaut[0]!)).toBe(32);
-    expect(Math.max(...defaut.slice(0, 9).map(volumeSemaine))).toBeGreaterThanOrEqual(45);
-    const longues = defaut.slice(0, 9).flatMap((s) => s.seances).filter((s) => s.type === 'longue').map((s) => s.dureeMin);
-    expect(Math.max(...longues)).toBeGreaterThanOrEqual(150);
+  test('le plan part du but : volumes d\'une préparation à 4h15 en trois courses par semaine', () => {
+    expect(defaut.slice(0, 8).map(volumeSemaine)).toEqual([29, 31.5, 34.5, 24.5, 37, 39.5, 31.5, 19.5]);
     const rapide = genererPlan(contexte(profil(), { objectifMin: 240 }));
     expect(rapide[4]!.seances.map((s) => s.cible)).not.toEqual(defaut[4]!.seances.map((s) => s.cible));
   });
-  test('allure marathon chaque semaine de la 4e à la 8e, jamais avant', () => {
+  test('allure marathon à partir de la 2e semaine, sauf la semaine légère', () => {
     const a = (n: number) => defaut[n - 1]!.seances.some((s) => s.etapes.some((e) => e.includes('6:03/km')));
-    expect([1, 2, 3, 4, 5, 6, 7, 8].map(a)).toEqual([false, false, false, true, true, true, true, true]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map(a)).toEqual([false, true, true, false, true, true, true, true]);
   });
   test('récupération : une semaine sans courir, puis une reprise très lente', () => {
     pourTous((plan, _p, nom) => {
@@ -252,5 +268,17 @@ describe('textes : des temps et des allures, rien d\'autre', () => {
         expect(total, `${nom}, ${s.id} : ${s.etapes.join(' | ')}`).toBe(s.dureeMin);
       }
     });
+  });
+  test('le relief dessiné suit la séance : même durée, une colline par effort', () => {
+    pourTous((plan, _p, nom) => {
+      for (const s of plan.flatMap((x) => x.seances).filter((x) => !estJourJ(x.type))) {
+        const m = relief(s);
+        const total = m.reduce((t, x) => t + x.min, 0);
+        // À la nage, la durée comprend aussi l'installation et les pauses.
+        expect(Math.abs(total - s.dureeMin), `${nom}, ${s.id} : ${total} pour ${s.dureeMin}, ${s.etapes.join(' | ')}`).toBeLessThanOrEqual(s.sport === 'natation' ? 13 : 1);
+      }
+    });
+    const efforts = (n: number, cle: string) => relief(defaut[n - 1]!.seances.find((s) => s.cle === cle)!).filter((x) => x.effort >= 2).length;
+    expect([efforts(1, 'qualite'), efforts(2, 'qualite'), efforts(5, 'longue'), efforts(1, 'longue')]).toEqual([2, 10, 2, 0]);
   });
 });

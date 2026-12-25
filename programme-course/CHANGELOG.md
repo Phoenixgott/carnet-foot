@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.5.0 (25/12/2026)
+
+Le programme est reconstruit à partir de huit programmes 4h15 comparés, et l'app l'explique. Nouveau dessin, plus calme.
+
+- Programme avant Rome refait semaine par semaine. La plus longue course (2 h 25) passe trois semaines avant le marathon au lieu de deux, comme dans cinq des huit programmes comparés.
+- Le rythme du marathon arrive dès la 2e semaine, dans la longue course. Répétition générale deux semaines avant Rome.
+- Vélo et piscine placés au bon moment : piscine le lendemain d'une longue course, vélo au milieu de la semaine, rien les deux dernières semaines.
+- Chaque semaine a son but, chaque séance dit « Pourquoi cette séance ? ». Nouvelle page « Mon programme expliqué ».
+- Nouveau dessin : le petit matin, des collines dans la brume, un coureur en silhouette, une tulipe rouge. Moins de cadres, moins de couleurs vives.
+- Le relief de la séance : plus la colline est haute, plus on force. Le programme se lit aussi en collines, jusqu'au drapeau.
+- L'accueil montre la semaine en un coup d'œil. Les progrès deviennent un champ : une tulipe par séance faite.
+- En venant de la 1.4.0, le but et les séances notées sont gardés ; les semaines sans séance notée sont recalculées.
+- Corrigé : une semaine trop chargée raccourcissait la longue course autant que les autres.
+
 ## 1.4.0 (25/12/2026)
 
 L'app est refaite pour être plus belle et plus simple, et le programme part maintenant du but.

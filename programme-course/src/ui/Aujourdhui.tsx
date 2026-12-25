@@ -3,10 +3,12 @@ import { CONFIG } from '../config';
 import { bilansAFaire, noterReste } from '../etat';
 import { SEMAINE_MARATHON } from '../moteur/calendrier';
 import { dansCombien, titreClair } from '../moteur/clair';
-import { ajouterJours, ecartJours, formatDateLongue } from '../moteur/dates';
+import { JOURS, ajouterJours, ecartJours, formatDateLongue } from '../moteur/dates';
 import { resumeSemaine, semaineDuPlan } from '../moteur/plan';
+import { butDeLaSemaine } from '../moteur/pourquoi';
 import { estJourJ } from '../moteur/seances';
-import { LigneSeance, distance, duree, majuscule } from './composants';
+import type { Seance, Semaine } from '../moteur/types';
+import { LigneSeance, duree, majuscule } from './composants';
 import { useApp } from './contexte';
 import { Paysage, Picto } from './dessins';
 import { useActiverRappels } from './Rappels';
@@ -23,8 +25,28 @@ function Entete() {
     <header className="scene">
       <div className="scene-texte"><h1>Bonjour{profil.prenom && <> {profil.prenom}</>}</h1><p>{majuscule(formatDateLongue(aujourdhui))}</p></div>
       <Paysage lieu={rome ? 'rome' : 'der'} part={ecartJours(depart, aujourdhui) / ecartJours(depart, course.date)} />
-      <p className="cap"><Picto nom="drapeau" /><span>{nom} <b>{dansCombien(j)}</b></span></p>
+      <p className="cap">{j > 1 ? <><b>{j} jours</b><span>avant {rome ? 'le marathon de Rome' : 'le triathlon du lac du Der'}</span></> : <><b>{j < 0 ? 'C\'est fait !' : j ? 'Demain' : 'C\'est aujourd\'hui'}</b><span>{nom}</span></>}</p>
     </header>
+  );
+}
+
+/** La semaine en sept ronds ; on appuie pour la voir en entier. */
+function MaSemaine({ semaine, suivante }: { semaine: Semaine; suivante: Seance | undefined }) {
+  const { etat, aujourdhui, ouvrirSemaine } = useApp();
+  return (
+    <button type="button" className="bande" onClick={() => ouvrirSemaine(semaine.numero)}>
+      <span className="bande-titre"><span><small>Cette semaine</small><b>{butDeLaSemaine(semaine.numero).titre}</b></span><Picto nom="droite" taille={22} /></span>
+      <span className="sept" aria-hidden="true">{JOURS.map((j, i) => {
+        const s = semaine.seances.find((x) => x.jour === i);
+        const faite = s && etat.suivi[s.id]?.statut === 'fait';
+        return (
+          <span key={j} className={ajouterJours(semaine.debut, i) === aujourdhui ? 'du-jour' : ''}>{j.charAt(0).toUpperCase()}
+            <span className={`rond ${s ? `sport-${s.sport}` : 'vide'} ${faite ? 'faite' : ''}`}>{s && <Picto nom={faite ? 'coche' : s.sport} />}</span>
+          </span>
+        );
+      })}</span>
+      {suivante && <span><b>{suivante.date === ajouterJours(aujourdhui, 1) ? 'Demain' : majuscule(formatDateLongue(suivante.date))}</b> : {[titreClair(suivante).toLowerCase(), estJourJ(suivante.type) ? '' : duree(suivante.dureeMin)].filter(Boolean).join(', ')}</span>}
+    </button>
   );
 }
 
@@ -118,11 +140,7 @@ export function Aujourdhui({ aValider }: { aValider: number | null }) {
         </section>
       )}
 
-      {suivante && avant <= 0 && (
-        <section className="ensuite"><h2>Ensuite</h2>
-          <p><b>{suivante.date === ajouterJours(aujourdhui, 1) ? 'Demain' : majuscule(formatDateLongue(suivante.date))}</b> : {[titreClair(suivante).toLowerCase(), distance(suivante), duree(suivante.dureeMin)].filter(Boolean).join(', ')}</p>
-        </section>
-      )}
+      {semaine && avant <= 0 && <MaSemaine semaine={semaine} suivante={suivante} />}
       <p className="sante"><Picto nom="coeur" taille={24} />Une douleur ou un malaise ? Arrête-toi et vois un médecin.</p>
       {seance && feuille?.mode === 'noter' && <Noter s={seance} onFermer={() => setFeuille(null)} />}
       {seance && feuille?.mode === 'reporter' && <Reporter s={seance} onFermer={() => setFeuille(null)} />}

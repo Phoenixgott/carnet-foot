@@ -4,6 +4,7 @@ import { type ActionHistorique, ETAT_INITIAL, accepterOubliees, enregistrerProfi
 import { allureMarathon, allureNage, alluresDuPlan, formatAllure, formatVitesse, passagesHalf, passagesMarathon, vitessesVelo } from '../moteur/allures';
 import { allureClaire, chronoClair, tempsClair } from '../moteur/clair';
 import { formatDate, formatDateLongue } from '../moteur/dates';
+import { Explique } from './Explique';
 import { BoutonConfirme, Compteur, Retour, duree, majuscule } from './composants';
 import { empilerRetour, useApp } from './contexte';
 import { type NomPicto, Picto, Visage } from './dessins';
@@ -11,9 +12,10 @@ import { ChoixObjectif, ChoixTaille, TAILLES } from './Onboarding';
 import { QUESTIONS, type Reponses, depuisProfil, versProfil } from './Questions';
 import { Rappels } from './Rappels';
 
-type Page = 'allures' | 'marathon' | 'half' | 'manger' | 'sante' | 'rappels' | 'taille' | 'profil' | 'aide' | 'choix' | 'donnees';
+type Page = 'explique' | 'allures' | 'marathon' | 'half' | 'manger' | 'sante' | 'rappels' | 'taille' | 'profil' | 'aide' | 'choix' | 'donnees';
 const RUBRIQUES: { nom: string; pages: { id: Page; nom: string; picto: NomPicto }[] }[] = [
   { nom: 'Pour courir', pages: [
+    { id: 'explique', nom: 'Mon programme expliqué', picto: 'chemin' },
     { id: 'allures', nom: 'Mes vitesses', picto: 'chrono' }, { id: 'marathon', nom: 'Le jour du marathon', picto: 'drapeau' }, { id: 'half', nom: 'Le jour du triathlon', picto: 'vague' },
     { id: 'manger', nom: 'Boire et manger', picto: 'gourde' }, { id: 'sante', nom: 'Santé et inscriptions', picto: 'coeur' }] },
   { nom: 'Réglages', pages: [{ id: 'profil', nom: 'Mon but et mon profil', picto: 'profil' }, { id: 'rappels', nom: 'Rappels', picto: 'cloche' }, { id: 'taille', nom: 'Taille du texte', picto: 'texte' }] },
@@ -21,8 +23,8 @@ const RUBRIQUES: { nom: string; pages: { id: Page; nom: string; picto: NomPicto 
 ];
 const TITRES = Object.fromEntries(RUBRIQUES.flatMap((r) => r.pages.map((p) => [p.id, p.nom]))) as Record<Page, string>;
 
-export function Menu({ onIntro }: { onIntro: () => void }) {
-  const [page, setPage] = useState<Page | null>(null);
+export function Menu({ onIntro, explique }: { onIntro: () => void; explique: boolean }) {
+  const [page, setPage] = useState<Page | null>(explique ? 'explique' : null);
   const [question, setQuestion] = useState<string | null>(null);
   useEffect(() => (page ? empilerRetour(() => setPage(null)) : undefined), [page]);
   useEffect(() => (question ? empilerRetour(() => setQuestion(null)) : undefined), [question]);
@@ -45,7 +47,7 @@ export function Menu({ onIntro }: { onIntro: () => void }) {
     );
   }
   const pages: Record<Page, () => ReactNode> = {
-    allures: () => <Vitesses onQuestion={setQuestion} />, marathon: () => <Marathon onQuestion={setQuestion} />, half: () => <Half />, manger: Manger, sante: Sante, rappels: () => <Rappels />,
+    explique: () => <Explique />, allures: () => <Vitesses onQuestion={setQuestion} />, marathon: () => <Marathon onQuestion={setQuestion} />, half: () => <Half />, manger: Manger, sante: Sante, rappels: () => <Rappels />,
     taille: () => <Taille />, profil: () => <MonProfil onQuestion={setQuestion} />, aide: Aide, choix: () => <Historique />, donnees: () => <Donnees />,
   };
   return (
@@ -60,7 +62,7 @@ export function Menu({ onIntro }: { onIntro: () => void }) {
 function LigneMenu({ nom, detail, picto, onClick }: { nom: string; detail?: string; picto?: NomPicto; onClick: () => void }) {
   return (
     <button type="button" className="ligne" onClick={onClick}>
-      {picto && <span className="rond menu"><Picto nom={picto} /></span>}
+      {picto && <span className="rond"><Picto nom={picto} /></span>}
       <span className="ligne-corps">{detail ? <><small>{nom}</small><b>{detail}</b></> : <b>{nom}</b>}</span>
       <Picto nom="droite" taille={22} />
     </button>
@@ -121,7 +123,7 @@ function Half() {
         const n = noms[e.nom];
         return n ? (
           <li key={e.cumul}><span className={`rond sport-${n[2]}`}><Picto nom={n[1]} /></span><p><b>{n[0]}</b><small>{duree(e.minutes)}, à {allureClaire(e.allure)}</small><small>Fini après {duree(e.cumul)}{e.limite !== null && <>. Maximum autorisé : {duree(e.limite)}</>}</small></p></li>
-        ) : <li key={e.cumul}><span className="rond menu"><Picto nom="chrono" /></span><p><b>{i === 1 ? 'Se changer pour le vélo' : 'Se changer pour courir'}</b><small>{duree(e.minutes)}</small></p></li>;
+        ) : <li key={e.cumul}><span className="rond sport-repos"><Picto nom="chrono" /></span><p><b>{i === 1 ? 'Se changer pour le vélo' : 'Se changer pour courir'}</b><small>{duree(e.minutes)}</small></p></li>;
       })}</ol>
       <p className="note">Ces temps sont estimés avec tes vitesses. Les maximums sont ceux de l'organisateur, comptés depuis le départ.</p>
     </>
@@ -141,7 +143,7 @@ const Sante = () => (
   <>
     <section className="carte"><h2>Avant de commencer</h2><p>Va voir ton médecin avant de reprendre ou d'augmenter l'entraînement.</p></section>
     <section className="carte urgence"><h2>Arrête-toi tout de suite si</h2><ul><li>tu as mal dans la poitrine</li><li>tu as un malaise ou la tête qui tourne</li><li>tu es essoufflé de façon anormale</li></ul><p><b>Appelle le 15 ou le 112.</b></p></section>
-    <section className="carte"><h2>Tes inscriptions</h2><p>Le triathlon s'appelle « {CONFIG.half.officiel} ».</p><p>Demande à chaque organisateur quels papiers il faut : licence, certificat médical ou autre. Les règles changent selon le pays et l'année.</p></section>
+    <section className="carte"><h2>Tes inscriptions</h2><p>Le triathlon s'appelle « {CONFIG.half.officiel} ».</p><p>Demande à chaque organisateur quels papiers il faut : licence, certificat médical ou autre. Les règles changent selon le pays et l'année.</p></section>
     <section className="carte"><h2>La combinaison au lac</h2><p>Elle est obligatoire si l'eau est à moins de 16 °C, et interdite si l'eau est chaude. Le site donne deux chiffres, 23 et 24,5 °C : vérifie la semaine de la course.</p></section>
   </>
 );
@@ -197,7 +199,7 @@ function ModifierReponse({ id, onFermer }: { id: string; onFermer: () => void })
 
 const Aide = () => (
   <ol className="aide">
-    <li className="carte"><h2>Chaque semaine, je te propose un programme</h2><p>S'il te convient, appuie sur le bouton vert « Oui, ça me va ». Sinon, dis que c'est trop, ou change un jour.</p></li>
+    <li className="carte"><h2>Chaque semaine, je te propose un programme</h2><p>S'il te convient, appuie sur « Oui, ça me va ». Sinon, dis que c'est trop, ou change un jour.</p></li>
     <li className="carte"><h2>Le jour d'une séance, ouvre l'app</h2><p>L'écran « Aujourd'hui » te dit quoi faire, combien de temps, et à quelle vitesse.</p></li>
     <li className="carte"><h2>Après la séance, appuie sur « C'est fait »</h2><p>Choisis le visage qui te ressemble. C'est tout !</p><div className="rang" aria-hidden="true">{([1, 2, 3, 4, 5] as const).map((n) => <Visage key={n} n={n} />)}</div></li>
     <li className="carte"><h2>Tu n'as pas pu y aller ?</h2><p>Appuie sur « Pas possible aujourd'hui ». Tu choisis un autre jour, ou tu laisses tomber. La suite s'adapte toute seule.</p></li>
@@ -239,7 +241,7 @@ function Donnees() {
         {copie && <textarea readOnly rows={3} value={copie} aria-label="Sauvegarde" onFocus={(e) => e.target.select()} />}
       </section>
       <details className="carte"><summary>Remettre une sauvegarde</summary>
-        <div className="champ"><label htmlFor="restaurer">Colle ta sauvegarde ici</label><textarea id="restaurer" rows={3} value={texte} onChange={(e) => setTexte(e.target.value)} /></div>
+        <div className="champ-texte"><label htmlFor="restaurer">Colle ta sauvegarde ici</label><textarea id="restaurer" rows={3} value={texte} onChange={(e) => setTexte(e.target.value)} /></div>
         {texte.trim() && !lue && <p className="alerte">Ce texte n'est pas une sauvegarde complète. Copie-la en entier.</p>}
         {lue && <><p>Sauvegarde trouvée : {Object.keys(lue.verrouillees).length} semaines et {Object.keys(lue.suivi).length} séances notées.</p>
           <BoutonConfirme confirmation="Appuie encore pour remplacer" onConfirme={() => { agir(() => accepterOubliees(lue, aujourdhui)); setTexte(''); annoncer('Ta sauvegarde est remise.'); }}>Remettre cette sauvegarde</BoutonConfirme></>}

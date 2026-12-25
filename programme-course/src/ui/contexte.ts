@@ -11,6 +11,8 @@ export interface AppContexte {
   agir: (f: (e: Etat) => Etat) => void;
   aller: (o: Onglet) => void;
   ouvrirSemaine: (n: number) => void;
+  /** Ouvre « Mon programme expliqué ». */
+  expliquer: () => void;
   annoncer: (texte: string) => void;
 }
 export const Contexte = createContext<AppContexte | null>(null);
