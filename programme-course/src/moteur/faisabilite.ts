@@ -24,7 +24,7 @@ export function picAtteignable(p: Profil, semainesDeCharge = 6): { volume: numbe
     CONFIG.longueMaxKm,
     (CONFIG.longueMaxMin * 60) / allureFacile(p),
     volume * 0.62,
-    p.longueRecenteKm + 3 * (semainesDeCharge - 1),
+    p.longueRecenteKm * (1 + CONFIG.hausseMax) ** (semainesDeCharge - 1),
   );
   return { volume, longue };
 }
@@ -37,7 +37,7 @@ export function estimerMarathon(p: Profil): number {
     ? { s: p.reference.secondes, km: p.reference.distance === '10k' ? KM.dix : KM.semi }
     : { s: 3600, km: 3600 / seuilDuProfil(p) };
   const minutes = riegel(base.s, base.km, KM.marathon, exposant) / 60;
-  const manqueLongue = Math.max(0, 26 - pic.longue);
+  const manqueLongue = Math.max(0, 22 - pic.longue);
   return minutes * (1 + 0.006 * manqueLongue);
 }
 
@@ -52,8 +52,8 @@ export function testerFaisabilite(p: Profil, objectif: number = CONFIG.marathon.
       : `Sans temps de référence, j'estime environ ${formatDuree(est)} à partir de ton allure habituelle. C'est approximatif : un 10 km chronométré affinerait.`,
     `En montant de 10 % maximum par semaine, ton volume peut atteindre ${Math.round(pic.volume)} km et ta sortie longue ${Math.floor(pic.longue)} km avant l'affûtage.`,
   ];
-  if (pic.longue < 24) {
-    explications.push('Ta plus longue sortie restera sous 24 km : les 10 derniers kilomètres seront à gérer avec prudence.');
+  if (pic.longue < 20) {
+    explications.push('Ta plus longue sortie restera sous 20 km : les 10 derniers kilomètres seront à gérer avec prudence.');
   }
   if (p.sortiesParSemaine < 3) {
     explications.push('Tu cours moins de 3 fois par semaine : passer à 3 courses est déjà un vrai changement, garde les premières semaines très faciles.');
@@ -85,9 +85,9 @@ export function testerFaisabilite(p: Profil, objectif: number = CONFIG.marathon.
 /** Points d'attention pour le half, sans effet sur le plan marathon. */
 export function alertesHalf(p: Profil): string[] {
   const a: string[] = [];
-  if (!p.natation.piscine) a.push('Sans accès à une piscine, 1,9 km de nage en juin est risqué. Trouve une piscine ou un plan d\'eau surveillé avant le 22/03/2027.');
+  if (!p.natation.piscine) a.push('Sans accès à une piscine, 1,9 km de nage en juin est risqué. Trouve une piscine ou un plan d\'eau surveillé avant la reprise, fin mars.');
   if (p.natation.continu === 25) a.push('Tu pars de 25 m en continu : quelques cours avec un maître-nageur t\'aideront beaucoup.');
-  if (p.velo.materiel === 'aucun') a.push('Il te faudra un vélo en état et un casque pour la phase half, à partir du 22/03/2027.');
+  if (p.velo.materiel === 'aucun') a.push('Il te faudra un vélo en état et un casque pour la phase half, dès la fin mars.');
   if (p.velo.materiel === 'home_trainer') a.push('Avec un home trainer seul, prévois quelques sorties sur route avant la course.');
   return a;
 }

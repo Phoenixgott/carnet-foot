@@ -1,6 +1,7 @@
-import type { Profil } from './types';
+import { CONFIG } from '../config';
+import type { Profil, Sport } from './types';
 
-export const KM = { dix: 10, semi: 21.0975, trente: 30, marathon: 42.195 } as const;
+export const KM = { dix: 10, semi: 21.0975, marathon: 42.195 } as const;
 
 /** Formule de Riegel : T2 = T1 x (D2/D1)^exposant. */
 export const riegel = (secondes: number, de: number, a: number, exposant = 1.06): number =>
@@ -22,30 +23,55 @@ export function seuilDuProfil(p: Pick<Profil, 'reference' | 'allureHabituelle'>)
   return p.allureHabituelle * PART_FOOTING;
 }
 
-export interface Zone {
-  numero: 1 | 2 | 3 | 4 | 5;
-  nom: string;
-  usage: string;
-  /** s/km ; null = pas de borne (zone 1 : aussi lent que voulu, zone 5 : plus vite). */
-  rapide: number | null;
-  lente: number | null;
-}
-
-/** Bornes en % de la vitesse seuil. */
-export function calculerZones(seuil: number): Zone[] {
-  const a = (part: number) => Math.round(seuil / part);
-  return [
-    { numero: 1, nom: 'Récupération', usage: 'Footing très lent, retour au calme', rapide: a(0.78), lente: null },
-    { numero: 2, nom: 'Endurance', usage: 'Footings et sorties longues, tu peux parler', rapide: a(0.88), lente: a(0.78) },
-    { numero: 3, nom: 'Tempo', usage: 'Allure marathon à semi, phrases courtes', rapide: a(0.95), lente: a(0.88) },
-    { numero: 4, nom: 'Seuil', usage: 'Allure tenable environ 1 h', rapide: a(1.02), lente: a(0.95) },
-    { numero: 5, nom: 'Vitesse', usage: 'Fractionné court', rapide: null, lente: a(1.02) },
-  ];
-}
-
-/** Allure facile : celle de l'athlète, ramenée en zone 2 si elle est trop rapide. */
+/** Allure facile : celle de l'athlète, ramenée à 88 % de la vitesse seuil si elle est trop rapide. */
 export function allureFacile(p: Pick<Profil, 'reference' | 'allureHabituelle'>): number {
   return Math.round(Math.max(p.allureHabituelle, seuilDuProfil(p) / 0.88));
+}
+
+/** Allure tenable en course sur une distance donnée (s/km), à partir de l'allure seuil. */
+export const allureCourse = (seuil: number, km: number): number => riegel(3600, 3600 / seuil, km) / km;
+
+export interface AlluresPlan { recup: number; facile: number; marathon: number; semi: number; vite: number }
+
+/** Les cinq allures utilisées dans toutes les séances de course, en s/km. */
+export function alluresDuPlan(p: Pick<Profil, 'reference' | 'allureHabituelle'>, objectifMin: number): AlluresPlan {
+  const seuil = seuilDuProfil(p);
+  const facile = allureFacile(p);
+  const marathon = allureMarathon(objectifMin);
+  // Toujours dans l'ordre, même avec un objectif très ambitieux.
+  const semi = Math.min(allureCourse(seuil, KM.semi), marathon - 8);
+  const vite = Math.min(allureCourse(seuil, 5), semi - 15);
+  return { recup: Math.round(facile * 1.08), facile, marathon: Math.round(marathon), semi: Math.round(semi), vite: Math.round(vite) };
+}
+
+/** Allure de nage estimée selon la distance tenue sans arrêt, en s/100 m. */
+const NAGE_ESTIMEE = { 25: 180, 100: 170, 500: 150, 1000: 135 } as const;
+export const allureNage = (p: Pick<Profil, 'natation'>): number => p.natation.allure100 ?? NAGE_ESTIMEE[p.natation.continu];
+
+export const VITESSE_VELO = 25; // km/h, sorties d'endurance
+export function vitessesVelo(p: Pick<Profil, 'velo'>): { facile: number; endurance: number; half: number; soutenue: number } {
+  const v = p.velo.vitesse ?? VITESSE_VELO;
+  const demi = (x: number) => Math.round(x * 2) / 2;
+  return { facile: demi(v * 0.9), endurance: v, half: demi(v * 1.04), soutenue: demi(v * 1.14) };
+}
+
+export interface EtapeHalf { nom: string; allure: string; minutes: number; cumul: number; limite: number | null }
+
+/** Temps prévus au half, avec les limites de l'organisateur. */
+export function passagesHalf(p: Profil): EtapeHalf[] {
+  const nage = Math.round(allureNage(p) * 1.05); // eau libre : trajectoire et vagues
+  const velo = vitessesVelo(p).endurance;
+  const course = Math.round(allureFacile(p) * 1.05); // jambes fatiguées par le vélo
+  const { natationM, veloKm, courseKm, limitesMin } = CONFIG.half;
+  const lignes: [string, string, number, number | null][] = [
+    ['Natation', `${formatAllure(nage)}/100 m`, (natationM / 100) * nage / 60, limitesMin[0]],
+    ['Transition', '', 6, null],
+    ['Vélo', formatVitesse(velo), (veloKm / velo) * 60, limitesMin[1]],
+    ['Transition', '', 4, null],
+    ['Course', `${formatAllure(course)}/km`, (courseKm * course) / 60, limitesMin[2]],
+  ];
+  let cumul = 0;
+  return lignes.map(([nom, allure, minutes, limite]) => { cumul += minutes; return { nom, allure, minutes, cumul, limite }; });
 }
 
 export const allureMarathon = (objectifMin: number): number => (objectifMin * 60) / KM.marathon;
@@ -56,9 +82,9 @@ export interface Passage { nom: string; km: number; secondes: number }
 export function passagesMarathon(objectifMin: number): Passage[] {
   const allure = allureMarathon(objectifMin);
   return [
-    { nom: '10 km', km: KM.dix },
+    ...[5, 10, 15, 20].map((km) => ({ nom: `${km} km`, km })),
     { nom: 'Semi', km: KM.semi },
-    { nom: '30 km', km: KM.trente },
+    ...[25, 30, 35, 40].map((km) => ({ nom: `${km} km`, km })),
     { nom: 'Arrivée', km: KM.marathon },
   ].map((p) => ({ ...p, secondes: Math.round(allure * p.km) }));
 }
@@ -68,6 +94,17 @@ export function formatAllure(s: number): string {
   const t = Math.round(s);
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 }
+
+/** Allure tenue sur une séance notée, dans l'unité du sport ; null si on ne peut pas la calculer. */
+export function allureReelle(sport: Sport, km: number | null, minutes: number | null): string | null {
+  if (!km || !minutes || km <= 0 || minutes <= 0) return null;
+  if (sport === 'course') return `${formatAllure((minutes * 60) / km)}/km`;
+  if (sport === 'natation') return `${formatAllure((minutes * 6) / km)}/100 m`;
+  return sport === 'velo' ? formatVitesse(km / (minutes / 60)) : null;
+}
+
+/** 25.5 -> « 25,5 km/h » */
+export const formatVitesse = (v: number): string => `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km/h`;
 
 /** 15300 -> « 4 h 15 min » ; avec secondes : « 1:00:26 » */
 export function formatChrono(secondes: number): string {

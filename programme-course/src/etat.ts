@@ -14,6 +14,8 @@ export interface EntreeHistorique {
 
 export interface Etat {
   version: 1;
+  /** Version du programme : 2 depuis l'application 1.2.0. Absente avant. */
+  programme: 2;
   introVue: boolean;
   profil: Profil | null;
   objectifMin: number;
@@ -26,7 +28,7 @@ export interface Etat {
 }
 
 export const ETAT_INITIAL: Etat = {
-  version: 1, introVue: false, profil: null, objectifMin: CONFIG.marathon.objectifMin,
+  version: 1, programme: 2, introVue: false, profil: null, objectifMin: CONFIG.marathon.objectifMin,
   seances: { ...CONFIG.seancesParSemaine },
   ajustements: {}, verrouillees: {}, conservees: {}, suivi: {}, historique: [],
 };
@@ -109,6 +111,16 @@ export function enregistrerProfil(e: Etat, profil: Profil, objectifMin: number, 
 
 export const ajustementDe = (e: Etat, n: number): Ajustement => e.ajustements[n] ?? AJUSTEMENT_NEUTRE;
 
+/** L'ancien programme validé d'avance est rouvert ; les semaines où une séance est notée restent telles quelles. */
+function passerAuProgramme2(e: Etat): Etat {
+  const entamees = new Set(Object.keys(e.suivi).map((id) => Number(id.slice(1, 3))));
+  const garder = (n: number) => entamees.has(n);
+  return {
+    ...e, programme: 2,
+    verrouillees: sans(e.verrouillees, garder), ajustements: sans(e.ajustements, garder), conservees: sans(e.conservees, garder),
+  };
+}
+
 /** Relit une sauvegarde ; null si le texte n'en est pas une. */
 export function lireSauvegarde(texte: string): Etat | null {
   try {
@@ -118,8 +130,9 @@ export function lireSauvegarde(texte: string): Etat | null {
     if (objets.some((o) => !o || typeof o !== 'object') || !Array.isArray(x.historique)) return null;
     if (x.profil && (typeof x.profil.volumeHebdoKm !== 'number' || !x.profil.natation || !x.profil.velo || !Array.isArray(x.profil.joursIndisponibles))) return null;
     const e: Etat = { ...ETAT_INITIAL, ...x } as Etat;
-    if (e.profil) genererPlan(contexteDe(e, e.profil, CONFIG.debut)); // doit pouvoir être calculée
-    return e;
+    const actuel = x.programme === 2 ? e : passerAuProgramme2(e);
+    if (actuel.profil) genererPlan(contexteDe(actuel, actuel.profil, CONFIG.debut)); // doit pouvoir être calculée
+    return actuel;
   } catch {
     return null;
   }

@@ -21,10 +21,11 @@ export const detailSeance = (s: Seance): string => {
   if (s.sport === 'course') morceaux.unshift(`${nb(s.kmCourse)} km`);
   if (s.sport === 'natation') morceaux.unshift(`${s.mNatation.toLocaleString('fr-FR')} m`);
   if (s.sport === 'velo' || s.sport === 'brick') morceaux.unshift(`${s.kmVelo} km de vélo${s.sport === 'brick' ? ` + ${nb(s.kmCourse)} km à pied` : ''}`);
+  if (!estJourJ(s.type) && s.cible) morceaux.push(`à ${s.cible}`);
   return morceaux.filter(Boolean).join(', ');
 };
 
-export const texteAllure = (s: Seance): string | null => (s.allure ? `${formatAllure(s.allure[0])} à ${formatAllure(s.allure[1])}/km` : null);
+export const texteAllure = (s: Seance): string | null => s.cible ?? (s.allure ? `${formatAllure(s.allure[0])} à ${formatAllure(s.allure[1])}/km` : null);
 
 const TRACES: Record<Sport | 'coche', string> = {
   course: 'M13.5 4.5a1.6 1.6 0 1 0 .01 0M8 9l4-1.5 3 3 3 .5M12 8l-1.5 5 3.5 2.5-.5 5M10.5 13l-2 3.5-4 .5',

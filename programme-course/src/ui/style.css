@@ -78,6 +78,7 @@ textarea { resize: vertical; font-size: .95rem; }
 .ressenti { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
 .liste-types { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .onboarding { gap: 1.25rem; padding-bottom: calc(var(--bas) + 2rem); }
+.connu { list-style: none; padding: 0; } .connu li { margin: 0; padding: .4rem 0; border-top: 1px solid var(--trait); display: flex; justify-content: space-between; gap: 1rem; } .connu b { text-align: right; }
 .onboarding .etape { color: var(--encre2); font-weight: 600; }
 
 /* Compte à rebours */
@@ -155,7 +156,7 @@ h3 .etiquette { margin-left: .5rem; font-family: Barlow, sans-serif; }
 .point { stroke: var(--surface); stroke-width: 2; } .point.prevu { fill: var(--encre2); } .point.fait { fill: var(--accent); }
 .lecture { min-height: 3em; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: .45rem .3rem; border-bottom: 1px solid var(--trait); } th { font-weight: 600; } td:last-child { text-align: right; } thead th:last-child { text-align: right; }
+th, td { text-align: left; padding: .45rem .3rem; border-bottom: 1px solid var(--trait); } th { font-weight: 600; } td:last-child { text-align: right; } thead th:last-child { text-align: right; } td small { display: block; } .half { font-size: .92rem; } .half td { white-space: nowrap; } .half th, .half td { padding-inline: .15rem; }
 summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 summary::before { content: '+'; width: 1.4rem; font-size: 1.3rem; line-height: 1; color: var(--accent); } details[open] > summary::before { content: '\2212'; }
 summary::-webkit-details-marker { display: none; }
@@ -192,6 +193,7 @@ nav [aria-current] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accen
 .intro h1 span { animation: tomber .45s cubic-bezier(.2, 1.4, .5, 1) backwards; }
 .intro h1 span:last-child { color: var(--or); }
 .intro-bas { position: absolute; inset: auto 1.25rem calc(var(--bas) + 1.5rem); display: grid; gap: .8rem; justify-items: stretch; }
+.intro-heros { font-size: 1.15rem; } .intro-heros b { color: var(--or); }
 .intro-niveau { display: grid; grid-template-columns: auto 1fr; gap: .8rem; align-items: center; font: 600 1.3rem 'Barlow Condensed', sans-serif; }
 .intro-barre { height: 18px; border: 3px solid #fff; padding: 2px; }
 .intro-barre i { display: block; height: 100%; background: var(--or); animation: remplir 5s 1s steps(20) both; }

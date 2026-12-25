@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CONFIG, NOM_APP } from '../config';
+import { CONFIG, NOM_APP, PERSONNAGE } from '../config';
 import { formatDate } from '../moteur/dates';
 
 const DUREE = 7200; // ms
@@ -10,7 +10,7 @@ const borne = (x: number) => Math.min(1, Math.max(0, x));
 
 /** Dessine une image de l'intro. t va de 0 à 1. */
 function dessiner(g: CanvasRenderingContext2D, H: number, t: number): void {
-  const sol = Math.round(H * 0.72);
+  const sol = Math.round(H * 0.66);
   const lac = borne((t - 0.45) / 0.2); // 0 = ville, 1 = lac
   // Ciel par bandes : aube sur Rome, matin clair sur le lac
   for (let i = 0; i < 8; i++) {
@@ -55,7 +55,7 @@ function dessiner(g: CanvasRenderingContext2D, H: number, t: number): void {
   // Route
   g.fillStyle = '#16213A'; g.fillRect(0, sol, L, H - sol);
   g.fillStyle = '#F2B32A';
-  for (let i = -1; i < 8; i++) g.fillRect(Math.round(i * 26 - ((avance * 1.6) % 26)), sol + 13, 13, 2);
+  for (let i = -1; i < 8; i++) g.fillRect(Math.round(i * 26 - ((avance * 1.6) % 26)), sol + 9, 13, 2);
 
   // Coureur : silhouette articulée
   const x = Math.round(-12 + borne(t / 0.92) * 92);
@@ -78,6 +78,11 @@ function dessiner(g: CanvasRenderingContext2D, H: number, t: number): void {
   g.fillStyle = encre; g.fillRect(x + 2, y - 36, 6, 7); g.fillRect(x + 1, y - 35, 8, 5);
   g.fillStyle = '#E0525C'; g.fillRect(x + 1, y - 34, 8, 1); g.fillRect(x - 2, y - 34, 3, 1); // bandeau
   jambe(p, encre); bras(p + Math.PI, encre);
+  // La tulipe de Krikri, plantée dans le bandeau
+  const b = Math.round(Math.sin(p * 2)); // elle se balance
+  g.fillStyle = '#3FA35F'; g.fillRect(x + 4, y - 42, 1, 6); g.fillRect(x + 2, y - 40, 2, 1); g.fillRect(x + 5, y - 39, 2, 1);
+  g.fillStyle = '#E8354A'; g.fillRect(x + 2 + b, y - 47, 6, 5); g.fillRect(x + 2 + b, y - 49, 1, 2); g.fillRect(x + 4 + b, y - 49, 2, 2); g.fillRect(x + 7 + b, y - 49, 1, 2);
+  g.fillStyle = '#FF8A94'; g.fillRect(x + 3 + b, y - 46, 1, 3);
 }
 
 export function Intro({ onFin }: { onFin: () => void }) {
@@ -113,6 +118,7 @@ export function Intro({ onFin }: { onFin: () => void }) {
       <button type="button" className="intro-passer" onClick={() => fin.current()}>Passer</button>
       <h1>{NOM_APP.split(' ').map((m, i) => <span key={m} style={{ animationDelay: `${0.25 + i * 0.3}s` }}>{m}</span>)}</h1>
       <div className="intro-bas">
+        <p className="intro-heros">{PERSONNAGE.prenom}, alias <b>{PERSONNAGE.alias}</b></p>
         <p className="intro-niveau"><span>Niveau 1</span><span className="intro-barre"><i /></span></p>
         <p className="intro-message">Niveau 1 débloqué : départ le {formatDate(CONFIG.debut)}</p>
         <button type="button" className={`principal ${fini ? '' : 'cache'}`} tabIndex={fini ? 0 : -1} onClick={() => fin.current()}>Commencer</button>

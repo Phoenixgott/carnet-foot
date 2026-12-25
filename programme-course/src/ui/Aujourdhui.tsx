@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { CONFIG } from '../config';
+import { CONFIG, PERSONNAGE } from '../config';
 import { noterSeance } from '../etat';
 import { JOURS, ecartJours, formatDate, formatDateCourte, jourSemaine } from '../moteur/dates';
+import { allureReelle } from '../moteur/allures';
 import { calculerProgression } from '../moteur/progression';
 import { estJourJ, libelleCreneau } from '../moteur/seances';
 import { resumeSemaine, semaineDuPlan } from '../moteur/plan';
@@ -21,6 +22,9 @@ export function Rebours({ nom, date }: { nom: string; date: string }) {
   );
 }
 
+/** Garde chaque nombre sur la même ligne que son unité. */
+const insecable = (t: string): string => t.replace(/(\d) (?=(min|s|m|km|km\/h)\b)/g, '$1\u00a0').replace(/ × /g, '\u00a0×\u00a0');
+
 /** La séance présentée comme un dossard. */
 export function Dossard({ s, children }: { s: Seance; children?: React.ReactNode }) {
   const { profil } = useApp();
@@ -37,10 +41,10 @@ export function Dossard({ s, children }: { s: Seance; children?: React.ReactNode
           {s.type === 'half' ? <span>Objectif : terminer</span> : !(s.sport === 'velo' || s.sport === 'brick' || s.sport === 'renfo') || estJourJ(s.type) ? <span>{estJourJ(s.type) ? 'Durée visée ' : ''}{Math.floor(s.dureeMin / 60) ? `${Math.floor(s.dureeMin / 60)}h${String(s.dureeMin % 60).padStart(2, '0')}` : `${s.dureeMin} min`}</span> : null}
           {s.sport === 'velo' && <span>environ {s.kmVelo} km</span>}
           {s.sport === 'brick' && !estJourJ(s.type) && <span>{s.kmVelo} km + {nb(s.kmCourse)} km à pied</span>}
-          {allure && <span>{s.sport === 'brick' ? 'Course : ' : ''}{allure}</span>}
+          {allure && <span>{allure}</span>}
         </p>
       </div>
-      {s.etapes.length > 0 && <ol>{s.etapes.map((e) => <li key={e}>{e}</li>)}</ol>}
+      {s.etapes.length > 0 && <ol>{s.etapes.map((e, i) => <li key={i}>{insecable(e)}</li>)}</ol>}
       <p className="consigne">{s.consigne}</p>
       {children}
     </article>
@@ -57,6 +61,7 @@ export function FeuilleSeance({ s, onFermer }: { s: Seance; onFermer: () => void
   const valeurs = [km, minutes].map((t) => (t.trim() ? Number(t.replace(',', '.')) : null));
   const invalide = valeurs.some((x) => x !== null && !(x > 0 && x < 1500));
 
+  const reelle = allureReelle(s.sport, valeurs[0]!, valeurs[1]!);
   const noter = (statut: 'fait' | 'sautee') => {
     agir((e) => noterSeance(e, plan, s, {
       statut, ressenti: statut === 'fait' ? ressenti : null,
@@ -79,6 +84,7 @@ export function FeuilleSeance({ s, onFermer }: { s: Seance; onFermer: () => void
             <Champ label="Distance réelle" inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} aide="en km, facultatif" />
             <Champ label="Durée réelle" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} aide="en minutes, facultatif" />
           </div>
+          {!invalide && reelle && <p className="note">Ton allure moyenne : <b>{reelle}</b></p>}
           {invalide && <p className="erreur" role="alert">Écris un nombre positif, par exemple 8,5.</p>}
           <div className="actions">
             <button type="button" className="principal" disabled={invalide} onClick={() => noter('fait')}>Fait</button>
@@ -157,7 +163,7 @@ export function Aujourdhui({ aValider }: { aValider: number | null }) {
       )}
 
       <section className="carte niveau">
-        <div><h2>Niveau {p.niveau}</h2><p>{p.nomNiveau}</p></div>
+        <div><h2>{PERSONNAGE.alias}</h2><p>Niveau {p.niveau}, {p.nomNiveau.toLowerCase()}</p></div>
         <p className="points">{p.points} pts</p>
         <span className="barre" role="progressbar" aria-label="Progression du niveau" aria-valuemin={p.depuis} aria-valuemax={p.prochain} aria-valuenow={p.points}><i style={{ width: `${((p.points - p.depuis) / (p.prochain - p.depuis)) * 100}%` }} /></span>
         <small>Encore {p.prochain - p.points} points pour le niveau {p.niveau + 1}</small>

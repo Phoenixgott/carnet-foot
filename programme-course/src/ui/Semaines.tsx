@@ -78,7 +78,7 @@ export function DetailSemaine({ n, aValider, onRetour }: { n: number; aValider: 
         <section className="carte">
           {s.phase !== 'B' && (
             <fieldset><legend>Nombre de séances</legend>
-              <Choix nom="Nombre de séances" colonnes={3} options={[3, 4, 5].map((v) => ({ v, l: String(v) }))} valeur={nbActuel} onChange={(v) => appliquer(changerNombre(adj, v), `${v} séances cette semaine`)} />
+              <Choix nom="Nombre de séances" colonnes={s.phase === 'C' ? 4 : 3} options={(s.phase === 'C' ? [3, 4, 5, 6] : [3, 4, 5]).map((v) => ({ v, l: String(v) }))} valeur={nbActuel} onChange={(v) => appliquer(changerNombre(adj, v), `${v} séances cette semaine`)} />
             </fieldset>
           )}
           <fieldset><legend>Jours à retirer cette semaine</legend>
@@ -103,7 +103,7 @@ export function DetailSemaine({ n, aValider, onRetour }: { n: number; aValider: 
         <>
           {s.phase === 'C' && s.type !== 'course' && (
             <fieldset className="variante"><legend>Rythme de la semaine</legend>
-              <Choix nom="Rythme de la semaine" colonnes={2} options={[{ v: 5, l: '5 séances', aide: 'conseillé' }, { v: 4, l: '4 séances', aide: 'un seul vélo' }]} valeur={nbActuel} onChange={(v) => v !== nbActuel && appliquer(changerNombre(adj, v), `Variante à ${v} séances`)} />
+              <Choix nom="Rythme de la semaine" colonnes={3} options={[{ v: 4, l: '4 séances', aide: 'une natation' }, { v: 5, l: '5 séances', aide: 'conseillé' }, { v: 6, l: '6 séances', aide: 'footing en plus' }]} valeur={nbActuel} onChange={(v) => v !== nbActuel && appliquer(changerNombre(adj, v), `Variante à ${v} séances`)} />
             </fieldset>
           )}
           <div className="actions trois">

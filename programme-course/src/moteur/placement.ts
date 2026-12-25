@@ -5,8 +5,8 @@ export interface APlacer { cle: Cle; type: TypeSeance; fixe?: number }
 
 const PREFERES: Record<Phase, Partial<Record<Cle, number>>> = {
   A: { qualite: 1, natation: 2, footing: 4, extra: 3, longue: 6 },
-  B: { natation: 3, footing: 5 },
-  C: { footing: 1, natation: 2, velo: 3, velo_long: 5, longue: 6 },
+  B: { footing: 1, natation: 3, velo: 5, extra: 6 },
+  C: { natation: 1, velo: 2, footing: 3, natation2: 4, velo_long: 5, longue: 6 },
 };
 
 /** Coût d'un placement complet : plus c'est bas, mieux les efforts sont espacés. */

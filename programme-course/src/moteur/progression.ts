@@ -5,8 +5,8 @@ import type { Semaine, Suivi } from './types';
 export const POINTS = { seance: 10, longue: 20, semaineComplete: 25, course: 200 } as const;
 
 const NOMS_NIVEAUX = [
-  'Premiers lacets', 'Trottineur', 'Foulée régulière', 'Avaleur de bitume', 'Endurant',
-  'Pavés romains', 'Marathonien', 'Nageur du lac', 'Rouleur', 'Enchaîneur', 'Triathlète',
+  'Bulbe planté', 'Jeune pousse', 'Tige solide', 'Premier bouton', 'Tulipe en fleur',
+  'Tulipe des pavés', 'Tulipe romaine', 'Tulipe d\'eau', 'Tulipe à pédales', 'Tulipe d\'acier', 'Tulipe légendaire',
 ];
 
 /** Points nécessaires pour atteindre le niveau n : 0, 50, 130, 240... */

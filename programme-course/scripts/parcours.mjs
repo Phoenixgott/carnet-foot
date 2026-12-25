@@ -48,9 +48,9 @@ try {
   let p = await ouvrir('2026-12-25', { intro: true });
   for (const [i, ms] of [[1, 1500], [2, 2600], [3, 3600]]) { await p.waitForTimeout(ms); await photo(p, `intro-${i}`, false); }
   await b(p, 'Commencer').click();
-  await p.getByRole('heading', { name: /Où en es-tu/ }).waitFor();
+  await p.getByRole('heading', { name: 'Salut Christophe !' }).waitFor();
   await p.reload();
-  await p.getByRole('heading', { name: /Où en es-tu/ }).waitFor();
+  await p.getByRole('heading', { name: 'Salut Christophe !' }).waitFor();
   await p.context().close();
 
   // 2. Onboarding : erreurs, saisie, faisabilité
@@ -58,19 +58,22 @@ try {
   await b(p, 'Passer').click();
   await b(p, 'Continuer').click();
   assert.equal(await p.locator('small.erreur').count(), 3);
-  await p.getByLabel('Prénom').fill('Alex');
   await p.getByLabel('Allure habituelle').fill('6:40');
   await p.getByLabel('Plus longue sortie').fill('14');
   await p.getByLabel('Temps sur 10 km').fill('55:30');
   await photo(p, 'onboarding-1');
   await b(p, 'Continuer').click();
+  await p.getByLabel('Allure en natation').fill('9:00');
+  await b(p, 'Tester mon objectif').click();
+  assert.equal(await p.locator('small.erreur').count(), 1);
+  await p.getByLabel('Allure en natation').fill('2:40');
   await photo(p, 'onboarding-2');
   await b(p, 'Tester mon objectif').click();
   await p.getByRole('heading', { name: '4h15 est ambitieux' }).waitFor();
   await photo(p, 'onboarding-3');
   await p.getByRole('radio', { name: /^4h15/ }).click();
   await b(p, 'Créer mon plan').click();
-  await p.getByRole('heading', { name: 'Salut Alex' }).waitFor();
+  await p.getByRole('heading', { name: 'Salut Christophe' }).waitFor();
   await p.getByText('J-79').waitFor();
   await photo(p, 'jour-avant-depart');
 
@@ -110,7 +113,9 @@ try {
   await b(p, 'Fait').click();
   const f = p.locator('dialog');
   await f.getByRole('button', { name: '6', exact: true }).click();
-  await f.getByLabel('Distance réelle').fill('8,4');
+  await f.getByLabel('Distance réelle').fill('8');
+  await f.getByLabel('Durée réelle').fill('52');
+  await f.getByText('6:30/km').waitFor();
   await photo(p, 'noter', false);
   await f.getByRole('button', { name: 'Fait', exact: true }).click();
   await p.getByText('Faite, ressenti 6/10').waitFor();
@@ -118,6 +123,8 @@ try {
   await p.locator('.courbe svg').click({ position: { x: 150, y: 90 } });
   await photo(p, 'progres');
   await b(p, 'Outils').click();
+  await p.getByText('2:40/100 m').waitFor();
+  assert.doesNotMatch(await p.locator('body').innerText(), /bpm|cardia/i);
   await photo(p, 'outils');
   await b(p, 'Copier ma sauvegarde').click();
   const copie = await p.getByLabel('Sauvegarde', { exact: true }).inputValue();
@@ -141,13 +148,13 @@ try {
 
   // 5. Dates clés, sombre, petit écran
   for (const [date, nom, o] of [
-    ['2027-03-14', 'rome', {}], ['2027-03-25', 'phase-half', { sombre: true }], ['2027-06-19', 'der', { sombre: true }], ['2027-06-25', 'fin', { largeur: 320 }],
+    ['2027-03-14', 'rome', {}], ['2027-03-18', 'recup', {}], ['2027-04-01', 'phase-half', { sombre: true }], ['2027-05-29', 'brick', {}], ['2027-06-19', 'der', { sombre: true }], ['2027-06-25', 'fin', { largeur: 320 }],
   ]) {
     p = await ouvrir(date, { etat: etat2, ...o });
     await photo(p, `jour-${nom}`);
     if (nom === 'rome') await p.getByRole('heading', { name: 'Marathon de Rome' }).waitFor();
     if (nom === 'phase-half') {
-      await b(p, 'Semaines').click(); await p.getByRole('button', { name: /^11.*À valider/ }).click();
+      await b(p, 'Semaines').click(); await p.getByRole('button', { name: /^12.*À valider/ }).click();
       await p.getByRole('radio', { name: /4 séances/ }).click();
       await photo(p, 'semaine-half-4');
       await b(p, 'Progrès').click(); await photo(p, 'progres-sombre');

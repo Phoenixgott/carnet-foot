@@ -4,13 +4,13 @@ export type Sport = 'course' | 'natation' | 'velo' | 'brick' | 'renfo';
 export type Intensite = 'facile' | 'moderee' | 'intense' | 'course';
 
 export type TypeSeance =
-  | 'footing' | 'fractionne' | 'allure_marathon' | 'longue'
-  | 'natation' | 'eau_libre'
+  | 'footing' | 'fractionne' | 'allure_semi' | 'allure_marathon' | 'longue'
+  | 'natation' | 'natation_series' | 'eau_libre'
   | 'velo_facile' | 'velo_intensite' | 'velo_long' | 'brick'
   | 'mobilite' | 'marathon' | 'half';
 
 /** Emplacement d'une séance dans la semaine : stable même si son type change. */
-export type Cle = 'longue' | 'qualite' | 'footing' | 'extra' | 'natation' | 'velo' | 'velo_long' | 'jour_j';
+export type Cle = 'longue' | 'qualite' | 'footing' | 'extra' | 'natation' | 'natation2' | 'velo' | 'velo_long' | 'jour_j';
 
 export type NiveauNatation = 25 | 100 | 500 | 1000;
 export type MaterielVelo = 'route' | 'home_trainer' | 'aucun';
@@ -25,8 +25,10 @@ export interface Profil {
   /** Volume hebdomadaire habituel en km (estimé si non renseigné). */
   volumeHebdoKm: number;
   reference: { distance: '10k' | 'semi'; secondes: number } | null;
-  natation: { continu: NiveauNatation; piscine: boolean; desJanvier: boolean };
-  velo: { heures: number; materiel: MaterielVelo };
+  /** desJanvier : natation occasionnelle avant Rome. allure100 : secondes aux 100 m, estimées si absentes. */
+  natation: { continu: NiveauNatation; piscine: boolean; desJanvier: boolean; allure100?: number | null };
+  /** vitesse : km/h en sortie d'endurance, 25 si absente. */
+  velo: { heures: number; materiel: MaterielVelo; vitesse?: number | null };
   /** 0 = lundi ... 6 = dimanche */
   joursIndisponibles: number[];
   creneau: Creneau;
@@ -46,6 +48,8 @@ export interface Seance {
   mNatation: number;
   /** Fourchette d'allure cible en s/km, rapide puis lente. */
   allure: [number, number] | null;
+  /** Allure principale prête à afficher : min/km, min/100 m ou km/h. Absente des sauvegardes antérieures à 1.2.0. */
+  cible?: string | null;
   titre: string;
   consigne: string;
   etapes: string[];

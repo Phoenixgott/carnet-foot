@@ -18,7 +18,7 @@ const semaineDe = (date: string): number => Math.floor(ecartJours(CONFIG.debut, 
 
 export const SEMAINE_MARATHON = semaineDe(CONFIG.marathon.date);
 export const SEMAINE_RECUP = SEMAINE_MARATHON + 1;
-export const PREMIERE_C = SEMAINE_MARATHON + 2;
+export const PREMIERE_C = SEMAINE_MARATHON + CONFIG.semainesRecup + 1;
 export const SEMAINE_HALF = semaineDe(CONFIG.half.date);
 export const NB_A = SEMAINE_MARATHON;
 export const NB_C = SEMAINE_HALF - PREMIERE_C + 1;
@@ -30,8 +30,8 @@ const typeDans = (i: number, nb: number): TypeSemaine =>
 export const SEMAINES: InfoSemaine[] = Array.from({ length: SEMAINE_HALF }, (_, k) => {
   const numero = k + 1;
   const debut = ajouterJours(CONFIG.debut, 7 * k);
-  const phase: Phase = numero <= NB_A ? 'A' : numero === SEMAINE_RECUP ? 'B' : 'C';
-  const numPhase = phase === 'A' ? numero : phase === 'B' ? 1 : numero - PREMIERE_C + 1;
+  const phase: Phase = numero <= NB_A ? 'A' : numero < PREMIERE_C ? 'B' : 'C';
+  const numPhase = phase === 'A' ? numero : phase === 'B' ? numero - NB_A : numero - PREMIERE_C + 1;
   const nb = phase === 'A' ? NB_A : NB_C;
   const type: TypeSemaine = phase === 'B' ? 'recuperation' : typeDans(numPhase, nb);
   let rangCharge = -1;
@@ -44,13 +44,13 @@ export const SEMAINES: InfoSemaine[] = Array.from({ length: SEMAINE_HALF }, (_, 
 
 export const NB_CHARGE_A = SEMAINES.filter((s) => s.phase === 'A' && s.type === 'charge').length;
 
-/** Repères de la phase half, comptés depuis la fin (13 semaines : 8, 10, 6 et 9). */
+/** Repères de la phase half, comptés depuis la fin. Sur 12 semaines : 7, 3, 9, 5 et 10. */
 export const REPERES_C = {
   natationComplete: NB_C - 5,
-  brick: NB_C - 5,
+  brick: NB_C - 9,
   picVelo: NB_C - 3,
   intensiteDe: NB_C - 7,
-  intensiteA: NB_C - 4,
+  intensiteA: NB_C - 2,
 };
 
 export const infoSemaine = (n: number): InfoSemaine => {

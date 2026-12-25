@@ -1,6 +1,6 @@
 {
   "name": "programme-course",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Plan Course 2027 : entraînement marathon puis half triathlon, hors ligne, sur Android.",
   "private": true,
   "type": "module",

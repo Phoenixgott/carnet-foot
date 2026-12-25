@@ -1,10 +1,10 @@
 import { CONFIG } from '../config';
-import { allureFacile, formatDuree } from './allures';
-import { type InfoSemaine, NB_CHARGE_A, PREMIERE_C, REPERES_C, SEMAINES, courseDeLaSemaine } from './calendrier';
+import { allureFacile, formatDuree, vitessesVelo } from './allures';
+import { type InfoSemaine, NB_C, NB_CHARGE_A, PREMIERE_C, REPERES_C, SEMAINES, SEMAINE_RECUP, courseDeLaSemaine } from './calendrier';
 import { ecartJours } from './dates';
-import { continuNatation, doseNatation } from './natation';
+import { continuNatation, minutesNatation, semaineDeNatation } from './natation';
 import { type APlacer, interdit, placer } from './placement';
-import { NOMS_TYPES, VITESSE_VELO, type ContexteSeance, type Dose, arrondi, creerSeance, estIntense, estJourJ, plancher, sportDe } from './seances';
+import { NOMS_TYPES, type ContexteSeance, type Dose, arrondi, creerSeance, estIntense, estJourJ, plancher, sportDe } from './seances';
 import type { Ajustement, Cle, ContextePlan, Phase, Profil, Seance, Semaine, Suivi, TypeSeance } from './types';
 
 export const AJUSTEMENT_NEUTRE: Ajustement = {
@@ -64,26 +64,29 @@ function modele(info: InfoSemaine, nb: number, p: Profil): APlacer[] {
   const nage = (t: TypeSeance = 'natation'): TypeSeance => (p.natation.piscine ? t : 'mobilite');
 
   if (info.phase === 'B') {
-    return [{ cle: 'natation', type: nage() }, { cle: 'footing', type: 'footing' }];
+    // 1re semaine sans courir ; ensuite, reprise très douce.
+    const velo: APlacer = { cle: 'velo', type: p.velo.materiel === 'aucun' ? 'mobilite' : 'velo_facile' };
+    const natation: APlacer = { cle: 'natation', type: nage() };
+    const liste: APlacer[] = info.numPhase === 1 ? [natation, velo]
+      : [{ cle: 'footing', type: 'footing' }, natation, velo, { cle: 'extra', type: 'footing' }];
+    return liste.slice(0, Math.max(1, nb));
   }
   if (info.phase === 'A') {
     const i = info.numPhase;
+    // Trois courses, plus une natation de temps en temps ; du renforcement les autres semaines.
+    const quatrieme: APlacer = { cle: 'natation', type: p.natation.desJanvier && semaineDeNatation(info.numero) ? nage() : 'mobilite' };
     if (info.type === 'course') {
-      const avant: APlacer[] = [
-        { cle: 'footing', type: 'footing' },
-        { cle: 'qualite', type: 'footing' },
-        { cle: 'natation', type: p.natation.desJanvier ? nage() : 'mobilite' },
-      ];
+      const avant: APlacer[] = [{ cle: 'footing', type: 'footing' }, { cle: 'qualite', type: 'footing' }];
       return [{ cle: 'jour_j', type: 'marathon', fixe: course!.jour }, ...avant.slice(0, Math.max(1, nb - 1))];
     }
-    // Fractionné court semaines 2, 4, 6 ; allure marathon semaines 5, 7 et rappel à l'affûtage.
+    // Semaine 1 : accélérations. Fractionné court en 2, 4 et 6, allure semi en 3, 5 et 7, rappel d'allure marathon à l'affûtage.
     const qualite: TypeSeance =
-      info.type === 'affutage' ? 'allure_marathon' : i % 2 === 0 ? 'fractionne' : i >= 5 ? 'allure_marathon' : 'footing';
+      info.type === 'affutage' ? 'allure_marathon' : i % 2 === 0 ? 'fractionne' : i >= 3 ? 'allure_semi' : 'footing';
     const liste: APlacer[] = [
       { cle: 'longue', type: 'longue' },
       { cle: 'qualite', type: qualite },
       { cle: 'footing', type: 'footing' },
-      { cle: 'natation', type: p.natation.desJanvier ? nage() : 'mobilite' },
+      quatrieme,
       { cle: 'extra', type: 'footing' },
     ];
     return liste.slice(0, nb);
@@ -92,16 +95,17 @@ function modele(info: InfoSemaine, nb: number, p: Profil): APlacer[] {
   const i = info.numPhase;
   const natation: APlacer = { cle: 'natation', type: i > REPERES_C.natationComplete && info.type !== 'course' ? 'eau_libre' : 'natation' };
   if (info.type === 'course') {
-    const avant: APlacer[] = [natation, { cle: 'velo', type: 'velo_facile' }, { cle: 'footing', type: 'footing' }];
+    const avant: APlacer[] = [{ cle: 'velo', type: 'velo_facile' }, natation, { cle: 'footing', type: 'footing' }];
     return [{ cle: 'jour_j', type: 'half', fixe: course!.jour }, ...avant.slice(0, Math.max(1, nb - 1))];
   }
-  const intensite = i >= REPERES_C.intensiteDe && i <= REPERES_C.intensiteA;
+  const intensite = info.type === 'charge' && i >= REPERES_C.intensiteDe && i <= REPERES_C.intensiteA;
   const liste: APlacer[] = [
     { cle: 'velo_long', type: i >= REPERES_C.brick ? 'brick' : 'velo_long' },
     { cle: 'longue', type: 'longue' },
     natation,
-    { cle: 'footing', type: 'footing' },
     { cle: 'velo', type: intensite ? 'velo_intensite' : 'velo_facile' },
+    { cle: 'natation2', type: 'natation_series' },
+    { cle: 'footing', type: 'footing' },
   ];
   return liste.slice(0, nb);
 }
@@ -113,7 +117,7 @@ function sansImpact(type: TypeSeance, cle: Cle, p: Profil): TypeSeance {
   return p.natation.piscine && cle !== 'extra' ? 'natation' : 'mobilite';
 }
 
-const ADOUCI: Partial<Record<TypeSeance, TypeSeance>> = { fractionne: 'footing', allure_marathon: 'footing', velo_intensite: 'velo_facile' };
+const ADOUCI: Partial<Record<TypeSeance, TypeSeance>> = { fractionne: 'footing', allure_semi: 'footing', allure_marathon: 'footing', velo_intensite: 'velo_facile' };
 
 // ---------------------------------------------------------------- doses
 
@@ -143,22 +147,23 @@ function dosesA(info: InfoSemaine, items: APlacer[], ref: Reference, facteur: nu
   const longueMax = Math.min(
     CONFIG.longueMaxKm,
     (CONFIG.longueMaxMin * 60) / allureFacile(p),
-    ref.longuePrecedenteKm + (rang === 0 ? 0 : 3),
-    info.type === 'affutage' ? 14 : Infinity,
+    ref.longuePrecedenteKm * (rang === 0 ? 1 : 1 + CONFIG.hausseMax),
+    info.type === 'affutage' ? 12 : Infinity,
   );
   const partLongue = info.type === 'affutage' ? 0.5 : 0.5 + 0.12 * avance;
   const longue = plancher(Math.min(total * partLongue, longueMax), 0.5);
   if (aLongue) d.set(courses.find((i) => i.type === 'longue')!.cle, { km: longue });
 
-  // Aucune autre séance ne dépasse les trois quarts de la sortie longue : on préfère courir moins.
-  const maxAutre = info.type === 'course' ? 7 : plancher(Math.max(longue * 0.8, 4), 0.5);
+  // Les autres courses restent courtes (1h15 environ) : on préfère courir moins que trop long en semaine.
+  const court = Math.max((75 * 60) / allureFacile(p), p.volumeHebdoKm * 0.27);
+  const maxAutre = info.type === 'course' ? 7 : plancher(Math.max(Math.min(longue * 0.8, court), 4), 0.5);
   let reste = total - longue;
   if (info.type === 'course') reste = total;
   // Mieux vaut une sortie de moins que des sorties de 1 km : les séances sans dose sont retirées.
   autres = autres.slice(0, Math.max(1, Math.floor(reste / 2.5)));
   autres.forEach((i, k) => {
     const restantes = autres.length - k;
-    const poids = i.type === 'fractionne' || i.type === 'allure_marathon' ? 1.1 : 1;
+    const poids = estIntense(i.type) ? 1.1 : 1;
     const km = k === autres.length - 1 ? reste : arrondi((reste / restantes) * poids, 0.5);
     const dose = Math.min(Math.max(1, km), maxAutre);
     reste -= dose;
@@ -186,18 +191,22 @@ function dosesC(info: InfoSemaine, items: APlacer[], ref: Reference, facteur: nu
   const pente = (a: number, b: number) => a + (b - a) * t;
 
   const facile = allureFacile(p);
+  const vitesse = vitessesVelo(p).endurance;
   const departVelo = p.velo.heures >= 3 ? 60 : p.velo.heures >= 2 ? 45 : p.velo.heures >= 1 ? 35 : 25;
-  const veloLong = ((apresPic ? 70 : pente(departVelo, CONFIG.half.veloKm)) / VITESSE_VELO) * 60;
-  const longue = Math.min(150, ((apresPic ? 20 : pente(11, 18)) * facile) / 60);
-  const brickMin = info.type === 'affutage' ? 10 : info.type === 'allegee' ? 15 : 20;
+  const veloLong = Math.min(240, ((apresPic ? 70 : pente(departVelo, CONFIG.half.veloKm)) / vitesse) * 60);
+  // La mémoire du marathon porte les premières semaines ; ensuite, +10 % au plus sur la plus longue des 30 derniers jours.
+  const plafondLongue = info.numPhase <= 3 ? Infinity : ref.longuePrecedenteKm * (1 + CONFIG.hausseMax);
+  const longue = Math.min(CONFIG.half.longueMaxMin, (Math.min(apresPic ? 19 : info.numPhase === 1 ? 8 : pente(10, 18), plafondLongue) * facile) / 60);
+  const brickMin = info.type === 'affutage' || info.numPhase <= 4 ? 15 : apresPic ? 40 : info.type === 'allegee' ? 20 : info.numPhase >= 7 ? 30 : 25;
 
   const ideal = (i: APlacer): number => {
-    if (sportDe(i.type) === 'natation') return doseNatation(continuNatation(info.numero, p)).minutes;
+    if (i.type === 'natation_series') return pente(40, 50);
+    if (sportDe(i.type) === 'natation') return minutesNatation(continuNatation(info.numero, p), p);
     if (i.type === 'mobilite') return 30;
     if (i.type === 'brick') return veloLong + brickMin;
     if (i.type === 'velo_long') return veloLong;
     if (i.type === 'longue') return longue;
-    if (sportDe(i.type) === 'velo') return i.cle === 'velo_long' ? Math.min(veloLong, 90) : pente(50, 75);
+    if (sportDe(i.type) === 'velo') return i.cle === 'velo_long' ? Math.min(veloLong, 90) : pente(50, 85);
     return pente(35, 45);
   };
 
@@ -207,8 +216,9 @@ function dosesC(info: InfoSemaine, items: APlacer[], ref: Reference, facteur: nu
   const voulus = actifs.map((i) => ({ i, m: ideal(i), fixe: sportDe(i.type) === 'natation' || i.type === 'mobilite' }));
   // La natation garde sa durée (technique), sauf si la semaine est réduite.
   const nage = info.type === 'affutage' ? 0.65 : info.type === 'allegee' ? 0.85 : 1;
-  // ... et sans dépasser 40 % de la semaine quand le volume total est petit.
-  for (const v of voulus) if (v.fixe) v.m = Math.max(20, Math.min(arrondi(v.m * nage * facteur, 5), plancher(max * facteur * 0.4, 5)));
+  // ... et sans dépasser 40 % de la semaine, toutes natations comprises, quand le volume total est petit.
+  const partNage = 0.4 / Math.max(1, voulus.filter((v) => v.fixe).length);
+  for (const v of voulus) if (v.fixe) v.m = Math.max(20, Math.min(arrondi(v.m * nage * facteur, 5), plancher(max * facteur * partNage, 5)));
   const fixes = voulus.filter((v) => v.fixe).reduce((s, v) => s + v.m, 0);
   const mobiles = voulus.filter((v) => !v.fixe);
   const somme = mobiles.reduce((s, v) => s + v.m, 0);
@@ -249,6 +259,12 @@ function construireSemaine(info: InfoSemaine, c: Contexte, ref: Reference): Sema
       return { ...i, type };
     });
 
+  // Petit volume : mieux vaut peu de vraies séances que cinq séances d'un quart d'heure.
+  if (info.phase === 'C' && info.type !== 'course') {
+    const part = info.type === 'allegee' ? CONFIG.semaineAllegee : info.type === 'affutage' ? CONFIG.semaineAffutage : 1;
+    items = items.slice(0, Math.max(2, Math.floor(((info.type === 'charge' ? ref.plafond : ref.reference * part) * adj.facteur) / 30)));
+  }
+
   const course = courseDeLaSemaine(info.numero);
   const jourCourse = course?.jour ?? null;
   // Jours déjà écoulés de la semaine en cours. Une semaine finie s'affiche telle qu'elle était prévue.
@@ -257,7 +273,7 @@ function construireSemaine(info: InfoSemaine, c: Contexte, ref: Reference): Sema
   const permis = [0, 1, 2, 3, 4, 5, 6].filter((j) =>
     j >= passes && !p.joursIndisponibles.includes(j) && !adj.joursBloques.includes(j)
     && (jourCourse === null || j <= jourCourse - 2)
-    && (info.phase !== 'B' || j >= 2));
+    && (info.numero !== SEMAINE_RECUP || j >= 3));
 
   // Séances déjà faites ou passées : intouchables.
   const parCle = new Map(conservees.map((s) => [s.cle, s]));
@@ -289,7 +305,12 @@ function construireSemaine(info: InfoSemaine, c: Contexte, ref: Reference): Sema
     doses = dosesA(info, items, ref, adj.facteur, p);
     items = items.filter((i) => sportDe(i.type) !== 'course' || estJourJ(i.type) || doses.has(i.cle) || parCle.has(i.cle));
   }
-  else if (info.phase === 'B') doses = new Map(items.map((i) => [i.cle, { minutes: Math.max(20, arrondi(30 * adj.facteur, 5)) }]));
+  else if (info.phase === 'B') {
+    const prevu = (i: APlacer) => (info.numPhase === 1 ? 30 : sportDe(i.type) === 'velo' ? 45 : sportDe(i.type) === 'natation' ? 35 : i.cle === 'extra' ? 30 : 25);
+    // Jamais plus de 80 % d'une semaine habituelle.
+    const part = Math.min(1, (0.8 * p.volumeHebdoKm * allureFacile(p)) / 60 / items.reduce((s, i) => s + prevu(i), 1));
+    doses = new Map(items.map((i) => [i.cle, { minutes: Math.max(20, arrondi(prevu(i) * part * adj.facteur, 5)) }]));
+  }
   else doses = dosesC(info, items, ref, adj.facteur, p);
 
   const seances = items.map((i) => {
@@ -297,7 +318,7 @@ function construireSemaine(info: InfoSemaine, c: Contexte, ref: Reference): Sema
     if (info.phase === 'A' && sportDe(i.type) !== 'course') {
       if (i.type === 'mobilite') dose.minutes = 30;
       else if (sportDe(i.type) === 'velo') dose.minutes = i.cle === 'longue' ? 90 : 50;
-      else dose.minutes = doseNatation(continuNatation(info.numero, p)).minutes;
+      else dose.minutes = Math.min(40, minutesNatation(continuNatation(info.numero, p), p));
       if (info.type === 'course') dose.minutes = Math.min(30, dose.minutes);
       dose.minutes = Math.max(20, arrondi(dose.minutes * Math.max(0.6, adj.facteur), 5));
     }
@@ -306,7 +327,12 @@ function construireSemaine(info: InfoSemaine, c: Contexte, ref: Reference): Sema
 
   if (info.type === 'allegee') messages.push('Semaine allégée : environ 27 % de volume en moins pour assimiler.');
   if (info.type === 'affutage') messages.push('Affûtage : volume divisé par deux. Se sentir en sous-régime est normal.');
-  if (info.phase === 'B') messages.push('Récupération : si les jambes sont encore raides, remplace par de la marche.');
+  if (info.phase === 'B') {
+    messages.push(info.numPhase === 1
+      ? 'Une semaine sans courir : après un marathon, le repos répare mieux que les footings. Les deux séances sont facultatives.'
+      : 'Reprise très douce : le programme Openlakes commence la semaine suivante.');
+  }
+  if (info.phase === 'C' && info.numPhase === 1) messages.push(`Début des ${NB_C} semaines Openlakes : tout est facile, on reconstruit.`);
   return finaliser(info, seances, ref.plafond, messages);
 }
 
@@ -336,7 +362,9 @@ export function genererPlan(c: Contexte): Semaine[] {
     const enC = info.phase === 'C';
     const premiereC = n === PREMIERE_C;
     // Référence : la plus grosse des 3 dernières semaines, pour ne pas repartir du creux d'une semaine allégée.
-    const fenetre = charges.slice(Math.max(0, n - 1 - (premiereC ? 4 : 3)));
+    // Les semaines de récupération ne comptent pas : on ne construit rien dessus.
+    const recul = premiereC ? CONFIG.semainesRecup + 3 : 3;
+    const fenetre = charges.slice(Math.max(0, n - 1 - recul)).filter((_, k, t) => SEMAINES[n - 1 - t.length + k]!.phase !== 'B');
     const lire = (x: Charge) => (enC ? x.minutes : x.km);
     let reference = Math.max(0, ...fenetre.map(lire));
     if (!enC && n <= 3) reference = Math.max(reference, n === 1 ? p.volumeHebdoKm : 0);
@@ -345,9 +373,9 @@ export function genererPlan(c: Contexte): Semaine[] {
     reference = Math.max(reference, enC ? Math.min(120, 0.7 * minutesBase) : 0.7 * p.volumeHebdoKm);
 
     const gel = (c.ajustements[n - 1]?.gel ?? false) || ressentiEleve(plan[n - 2], c.suivi);
-    const hausse = gel || premiereC || n === 1 ? 1 : 1 + CONFIG.hausseMax;
+    const hausse = gel || premiereC || n === 1 ? 1 : 1 + (enC ? CONFIG.hausseMaxHalf : CONFIG.hausseMax);
     const longues = charges.slice(Math.max(0, n - 5)).map((x) => x.longueKm);
-    const longuePrecedenteKm = Math.max(n <= 3 ? p.longueRecenteKm : p.longueRecenteKm * 0.8, ...longues);
+    const longuePrecedenteKm = Math.max(p.longueRecenteKm * (n <= 3 ? 1 : enC ? 0.5 : 0.8), ...longues);
 
     const semaine = c.verrouillees[n]
       ?? construireSemaine(info, c, { plafond: reference * hausse, reference, longuePrecedenteKm });
@@ -382,14 +410,16 @@ export function projeter(plan: Semaine[], p: Profil): Projection {
   const max = (f: (s: Seance) => number, phase: Phase) =>
     Math.max(0, ...plan.filter((s) => s.phase === phase).flatMap((s) => s.seances).filter((x) => !estJourJ(x.type)).map(f));
   const longueMaxKm = max((x) => (x.type === 'longue' ? x.kmCourse : 0), 'A');
+  const longueMaxMin = max((x) => (x.type === 'longue' ? x.dureeMin : 0), 'A');
   const veloMaxKm = max((x) => x.kmVelo, 'C');
   const nage = plan.some((s) => s.phase === 'C' && s.seances.some((x) => sportDe(x.type) === 'natation'));
   const messages: string[] = [];
-  messages.push(longueMaxKm >= 26
-    ? `Marathon : ta plus longue sortie sera de ${longueMaxKm.toLocaleString('fr-FR')} km, l'objectif reste bien préparé.`
-    : longueMaxKm >= 20
-      ? `Marathon : ta plus longue sortie sera de ${longueMaxKm.toLocaleString('fr-FR')} km. Terminer reste possible, garde de la marge sur l'allure.`
-      : `Marathon : ta plus longue sortie sera de ${longueMaxKm.toLocaleString('fr-FR')} km, c'est court. Prévois une alternance course et marche, et vise simplement l'arrivée.`);
+  const sortie = `Marathon : ta plus longue sortie sera de ${longueMaxKm.toLocaleString('fr-FR')} km (${formatDuree(longueMaxMin)})`;
+  messages.push(longueMaxMin >= 120 || longueMaxKm >= 24
+    ? `${sortie}, l'objectif est bien préparé.`
+    : longueMaxMin >= 95
+      ? `${sortie}. Terminer reste possible, garde de la marge sur l'allure.`
+      : `${sortie}, c'est court. Prévois une alternance course et marche, et vise simplement l'arrivée.`);
   messages.push(veloMaxKm >= 80
     ? `Half : vélo jusqu'à ${veloMaxKm} km, la distance sera connue.`
     : veloMaxKm >= 60

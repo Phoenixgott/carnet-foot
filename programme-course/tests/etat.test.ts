@@ -13,6 +13,20 @@ const validerJusqua = (n: number, date = J) => {
 };
 const fait = { statut: 'fait', ressenti: 5, km: null, minutes: null, noteLe: J } as const;
 
+describe('passage à la version 1.2.0', () => {
+  test('l\'ancien programme validé est rouvert, sauf la semaine où une séance est notée', () => {
+    let e = validerJusqua(3);
+    const s1 = e.verrouillees[1]!;
+    e = noterSeance(e, planDe(e, J), s1.seances[0]!, fait, J);
+    const { programme: _, ...ancien } = e;
+    const lue = lireSauvegarde(JSON.stringify(ancien))!;
+    expect(Object.keys(lue.verrouillees)).toEqual(['1']);
+    expect(Object.keys(lue.suivi)).toHaveLength(1);
+    expect(lue.programme).toBe(2);
+    expect(Object.keys(lireSauvegarde(JSON.stringify(e))!.verrouillees)).toEqual(['1', '2', '3']);
+  });
+});
+
 describe('décisions', () => {
   test('valider verrouille et laisse une trace', () => {
     const e = validerJusqua(1);

@@ -100,8 +100,8 @@ export const retirerSeance = (a: Ajustement, cle: Cle): Ajustement => ({ ...a, r
 export function typesPossibles(phase: Phase, cle: Cle, actuel: TypeSeance): TypeSeance[] {
   if (phase === 'B') return (['footing', 'natation', 'velo_facile', 'mobilite'] as TypeSeance[]).filter((t) => t !== actuel);
   const t: TypeSeance[] = phase === 'A'
-    ? ['footing', 'fractionne', 'allure_marathon', 'natation', 'velo_facile', 'mobilite']
-    : ['footing', 'natation', 'eau_libre', 'velo_facile', 'velo_intensite', 'mobilite'];
+    ? ['footing', 'fractionne', 'allure_semi', 'allure_marathon', 'natation', 'velo_facile', 'mobilite']
+    : ['footing', 'natation', 'natation_series', 'eau_libre', 'velo_facile', 'velo_intensite', 'mobilite'];
   if (cle === 'longue') t.unshift('longue');
   if (cle === 'velo_long') t.unshift('velo_long', 'brick');
   return t.filter((x) => x !== actuel);

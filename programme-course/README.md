@@ -11,7 +11,7 @@ Application Android d'entraînement : marathon de Rome le 14/03/2027, puis half 
 
 Tout est dans `src/config.ts` : date de début (un lundi), dates et distances des courses, objectif (255 minutes = 4h15), objectifs de repli, séances par semaine, règles de charge. Les semaines, les phases et l'affûtage sont déduits de ces dates.
 
-- Prévois 8 à 16 semaines avant le marathon et 10 à 16 semaines entre la récupération et le half. Hors de ces bornes, le plan se calcule mais n'a pas été vérifié.
+- Prévois 8 à 16 semaines avant le marathon et 12 à 16 semaines entre la récupération et le half. Hors de ces bornes, le plan se calcule mais n'a pas été vérifié.
 - Après un changement, lance `npm test`. Les tests qui citent les dates actuelles seront à mettre à jour.
 - Quelques textes citent les courses en toutes lettres (« Rome », « lac du Der ») dans `src/ui` et `src/moteur`.
 
@@ -52,7 +52,7 @@ Sans ordinateur, `.github/workflows/apk.yml` compile l'APK sur GitHub quand ce d
 
 **Volume.** En phase marathon, il se compte en km de course ; ensuite, en minutes tous sports confondus.
 
-**Hausse de 10 % maximum.** Elle se mesure par rapport à la plus grosse des trois semaines précédentes. Comparer à la seule semaine d'avant interdirait de remonter après une semaine allégée.
+**Hausse limitée.** 10 % par semaine avant Rome, 15 % en phase half tous sports confondus (la hausse vient surtout du vélo et de la natation). Elle se mesure par rapport à la plus grosse des trois semaines précédentes. Comparer à la seule semaine d'avant interdirait de remonter après une semaine allégée.
 
 **Semaines.** Trois de charge, une allégée (-27,5 %). L'avant-dernière semaine d'une phase est à 50 % de volume, la dernière contient la course.
 
@@ -65,22 +65,52 @@ Sans ordinateur, `.github/workflows/apk.yml` compile l'APK sur GitHub quand ce d
 
 **Placement.** Le moteur essaie tous les jours libres et garde la répartition qui espace le mieux les efforts. Rien la veille d'une course, rien d'intense ni de long dans les deux jours avant.
 
-**Faisabilité.** Formule de Riegel depuis le 10 km ou le semi, avec un exposant de 1,06 à 1,12 selon le volume atteignable, et une pénalité si la sortie longue reste sous 26 km. Sans temps connu, l'estimation part de l'allure habituelle, supposée à 82 % de la vitesse seuil. C'est un ordre de grandeur.
+**Faisabilité.** Formule de Riegel depuis le 10 km ou le semi, avec un exposant de 1,06 à 1,12 selon le volume atteignable, et une pénalité si la sortie longue reste sous 22 km. Sans temps connu, l'estimation part de l'allure habituelle, supposée à 82 % de la vitesse seuil. C'est un ordre de grandeur.
 
-**Zones.** En pourcentage de la vitesse seuil (allure tenable une heure) : 78, 88, 95 et 102 %.
+**Sortie longue.** 10 % de plus, au maximum, que la plus longue des 30 derniers jours, et 2h45 au plus. Pour le half, la règle s'applique à partir de la 4e semaine : avant, la base du marathon suffit.
+
+**Allures.** Toutes viennent du 10 km ou du semi indiqué (formule de Riegel) : facile, marathon (l'objectif), semi, vite (allure sur 5 km). La récupération est 8 % plus lente que le facile. Nage : l'allure indiquée, sinon 3:00, 2:50, 2:30 ou 2:15 aux 100 m selon la distance tenue sans arrêt. Vélo : la vitesse indiquée, sinon 25 km/h ; facile à 90 %, allure du half à 104 %, blocs soutenus à 114 %. Aucune fréquence cardiaque.
+
+## Le programme
+
+| Période | Contenu |
+|---|---|
+| 11/01 au 28/02 | 3 courses par semaine : une facile, une rapide (fractionné ou allure semi), une longue. Natation facile les semaines 2, 4, 6 et 8, renforcement les autres. Allure marathon en fin de sortie longue dès la 4e semaine. |
+| 01/03 au 14/03 | Affûtage : volume divisé par deux, allure de course gardée en petite quantité. Marathon de Rome. |
+| 15/03 au 21/03 | Aucune course à pied. Une natation et un vélo très doux, facultatifs. |
+| 22/03 au 28/03 | Deux footings de 25 à 30 min très lents, une natation, un vélo facile. |
+| 29/03 au 25/04 | Openlakes, semaines 1 à 4 : on reconstruit, 2 natations et 2 vélos. Enchaînement dès la 3e semaine. |
+| 26/04 au 23/05 | Semaines 5 à 8 : blocs soutenus à vélo, 1 900 m d'une traite mi-mai, puis eau libre. |
+| 24/05 au 06/06 | Semaines 9 et 10 : sortie de 90 km suivie de 30 min de course, puis répétition générale à l'allure du half. |
+| 07/06 au 19/06 | Affûtage, puis Openlakes Champagne. |
+
+## Sources
+
+Consultées le 25/12/2026. Les plans du commerce ne sont pas recopiés : l'application en reprend les principes communs et les adapte au profil.
+
+| Choix | Sources |
+|---|---|
+| 3 courses par semaine, allure marathon dans les sorties longues, semaine allégée toutes les 4 semaines | [Conseils course à pied, plan 12 semaines et 3 séances](https://www.conseils-courseapied.com/plan-entrainement/plan-entrainement-marathon/plan-marathon-4h00-4h15-4h30-3-seances-12-semaines.html), [Positive Nation](https://positive-nation.net/2026/06/01/preparer-marathon-4h/) |
+| Sortie longue plafonnée : 2h00, 2h30 ou 2h45 selon la source | Les deux précédentes, [MyProCoach](https://support.myprocoach.net/hc/en-us/articles/360041025211-Can-I-Include-a-Marathon-into-Half-Distance-Triathlon-IRONMAN-70-3-Training) |
+| Sortie longue : 10 % au-dessus de la plus longue des 30 derniers jours | [Étude du BJSM sur 5 205 coureurs, résumée par Pheidi](https://pheidi.training/articles/session-spike-injury-study/) (résumé de recherche, page non lue en entier) |
+| Affûtage de deux semaines, volume réduit de 41 à 60 %, allures gardées | [Méta-analyse 2023](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10171681/) (résumé de recherche, page non lue en entier) |
+| Une semaine sans courir, puis reprise sur quatre semaines | [Runsta](https://www.runsta.fr/blog/recuperation-apres-marathon.html), [Campus](https://www.campus.coach/blog/combien-de-temps-entre-deux-marathons), MyProCoach |
+| 12 semaines de half, 3 semaines de charge et 1 allégée, enchaînement le samedi et course longue le dimanche | [Thomas Prommer](https://prommer.net/en/training/triathlon/ironman-70-3/training-plan-beginner/), [TriWorldHub](https://triworldhub.com/training-plans/70-3/12-week-plan/) |
+| Parcours, temps limites, ravitaillements, combinaison | [Openlakes Champagne Half](https://www.openlakes.eu/openlakeschampagnehalf) et [questions fréquentes](https://www.openlakes.eu/openlakeschampagne) |
+
+Aucune source ne donne de fréquence idéale pour la natation avant un marathon. Une semaine sur deux traduit la demande « de temps en temps ».
 
 ## Choix et hypothèses
 
-- « Une natation et trois courses » = 4 séances par semaine, natation comprise. Passer à 5 répartit le même volume de course sur une sortie de plus.
-- Phase half : 5 séances par défaut, 4 au choix à la validation (un vélo de moins).
-- Récupération : deux séances en tout, une natation douce et un footing.
-- Avec 3 séances avant Rome, la natation est retirée en premier. Sans piscine, elle devient du renforcement jusqu'au 21/03/2027.
+- Avant Rome, 4 séances par semaine : 3 courses, plus une natation ou du renforcement. À 3 séances, il ne reste que les courses.
+- La demande initiale prévoyait une sortie longue de 28 à 30 km. À 6:40/km, cela ferait 3h07 à 3h20, au-delà de ce que conseillent les sources. Le plan s'arrête à 2h45. Pour revenir en arrière : `longueMaxMin` dans `src/config.ts`.
+- La récupération dure deux semaines au lieu d'une : il reste alors exactement 12 semaines pour Openlakes.
+- Phase half : 5 séances par défaut, 4 (une natation en moins) ou 6 (un footing en plus). Avec environ 9 h au plus fort, le plan reste au bas de la fourchette des plans débutants (8 à 14 h).
 - « Volume divisé par deux » s'applique à la semaine du 01 au 07/03 par rapport au pic. La semaine de Rome est encore plus légère.
-- L'allure marathon revient chaque semaine de la 4e à la 8e, en séance ou en fin de sortie longue.
 - La progression de la natation (jusqu'à 1 900 m d'une traite) suit sa propre courbe. Partir de 25 m reste un gros pari.
-- Le vélo est compté à 25 km/h.
+- Le site d'Openlakes donne deux seuils pour interdire la combinaison (23 et 24,5 °C) : à vérifier la semaine de la course.
 - Repli : 4h30 ou 4h45, ou « terminer » si l'estimation dépasse 4h45. L'objectif reste au choix.
-- La base « 3 sorties depuis le 15/12/2026 » est préremplie et modifiable.
+- Le prénom, l'alias et la base « 3 sorties depuis le 15/12/2026 » sont préremplis (`PERSONNAGE` et `BASE` dans `src/config.ts`) et affichés à l'accueil. Seules les informations absentes de la demande sont posées.
 - Le volume hebdomadaire n'était pas dans la demande. Il est facultatif, mais il rend le plan bien plus juste.
 - Technique : React, TypeScript et Vite, Capacitor 8 (la version 9 demande Node 24). Sauvegarde Google désactivée, pour que les données restent sur le téléphone. La permission Internet est celle de Capacitor ; une règle de sécurité interdit toute connexion extérieure.
 
@@ -95,6 +125,8 @@ Sur le téléphone, avant de t'en servir :
 - [ ] Valider la semaine 1 : elle passe à « Validée » dans Semaines.
 - [ ] Refuser la semaine 2 pour fatigue : volume plus bas, et trace dans Progrès.
 - [ ] Modifier : déplacer une séance, passer à 5 séances, retirer un jour, changer un type.
+- [ ] Noter une séance avec distance et durée : l'allure moyenne s'affiche.
+- [ ] Outils : tes allures, les passages à Rome et les temps à Openlakes sont justes.
 - [ ] Fermer complètement l'app puis la rouvrir : tout est conservé.
 - [ ] Bouton retour d'Android : il ferme la feuille, puis revient à l'accueil, puis quitte.
 - [ ] Mode avion : tout fonctionne.
