@@ -1,0 +1,67 @@
+import { CONFIG } from '../config';
+import { ajouterJours, ecartJours, jourSemaine } from './dates';
+import type { Phase, TypeSemaine } from './types';
+
+/** Structure des semaines, déduite uniquement des dates de config.ts. */
+export interface InfoSemaine {
+  numero: number;
+  phase: Phase;
+  numPhase: number;
+  type: TypeSemaine;
+  debut: string;
+  fin: string;
+  /** Rang parmi les semaines de charge de la phase (0, 1, 2...), -1 sinon. */
+  rangCharge: number;
+}
+
+const semaineDe = (date: string): number => Math.floor(ecartJours(CONFIG.debut, date) / 7) + 1;
+
+export const SEMAINE_MARATHON = semaineDe(CONFIG.marathon.date);
+export const SEMAINE_RECUP = SEMAINE_MARATHON + 1;
+export const PREMIERE_C = SEMAINE_MARATHON + 2;
+export const SEMAINE_HALF = semaineDe(CONFIG.half.date);
+export const NB_A = SEMAINE_MARATHON;
+export const NB_C = SEMAINE_HALF - PREMIERE_C + 1;
+
+/** 3 semaines de charge, 1 allégée ; puis affûtage et course. */
+const typeDans = (i: number, nb: number): TypeSemaine =>
+  i === nb ? 'course' : i === nb - 1 ? 'affutage' : i % 4 === 0 ? 'allegee' : 'charge';
+
+export const SEMAINES: InfoSemaine[] = Array.from({ length: SEMAINE_HALF }, (_, k) => {
+  const numero = k + 1;
+  const debut = ajouterJours(CONFIG.debut, 7 * k);
+  const phase: Phase = numero <= NB_A ? 'A' : numero === SEMAINE_RECUP ? 'B' : 'C';
+  const numPhase = phase === 'A' ? numero : phase === 'B' ? 1 : numero - PREMIERE_C + 1;
+  const nb = phase === 'A' ? NB_A : NB_C;
+  const type: TypeSemaine = phase === 'B' ? 'recuperation' : typeDans(numPhase, nb);
+  let rangCharge = -1;
+  if (type === 'charge') {
+    rangCharge = 0;
+    for (let i = 1; i < numPhase; i++) if (typeDans(i, nb) === 'charge') rangCharge++;
+  }
+  return { numero, phase, numPhase, type, debut, fin: ajouterJours(debut, 6), rangCharge };
+});
+
+export const NB_CHARGE_A = SEMAINES.filter((s) => s.phase === 'A' && s.type === 'charge').length;
+
+/** Repères de la phase half, comptés depuis la fin (13 semaines : 8, 10, 6 et 9). */
+export const REPERES_C = {
+  natationComplete: NB_C - 5,
+  brick: NB_C - 5,
+  picVelo: NB_C - 3,
+  intensiteDe: NB_C - 7,
+  intensiteA: NB_C - 4,
+};
+
+export const infoSemaine = (n: number): InfoSemaine => {
+  const s = SEMAINES[n - 1];
+  if (!s) throw new Error(`Semaine ${n} hors programme`);
+  return s;
+};
+
+/** Date de la course de la semaine, s'il y en a une. */
+export function courseDeLaSemaine(n: number): { date: string; jour: number; type: 'marathon' | 'half' } | null {
+  if (n === SEMAINE_MARATHON) return { date: CONFIG.marathon.date, jour: jourSemaine(CONFIG.marathon.date), type: 'marathon' };
+  if (n === SEMAINE_HALF) return { date: CONFIG.half.date, jour: jourSemaine(CONFIG.half.date), type: 'half' };
+  return null;
+}

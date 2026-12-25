@@ -1,0 +1,34 @@
+# Compile l'APK à chaque envoi sur main ou à la demande, et le propose en téléchargement
+# (onglet Actions, dernière exécution, « Artifacts »). Ne publie rien ailleurs.
+name: APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm test
+      # Signature : secrets CLE_JKS_BASE64 et CLE_PROPERTIES (contenu de cle.properties).
+      - name: Clé de signature
+        if: env.CLE != ''
+        env:
+          CLE: ${{ secrets.CLE_JKS_BASE64 }}
+          PROPRIETES: ${{ secrets.CLE_PROPERTIES }}
+        run: |
+          printf '%s' "$CLE" | base64 -d > plan-course.jks
+          printf '%s\n' "$PROPRIETES" > cle.properties
+      - run: npm run apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan-course-2027-apk
+          path: livraison/*.apk

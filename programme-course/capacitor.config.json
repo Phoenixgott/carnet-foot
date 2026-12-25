@@ -1,0 +1,6 @@
+{
+  "appId": "fr.plancourse.app",
+  "appName": "Plan Course 2027",
+  "webDir": "dist",
+  "loggingBehavior": "none"
+}

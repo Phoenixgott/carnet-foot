@@ -1,0 +1,69 @@
+apply plugin: 'com.android.application'
+
+// Nom et version ont une seule source : capacitor.config.json (appName) et package.json (version).
+def lireJson = { nom -> new groovy.json.JsonSlurper().parse(new File(rootDir.parentFile, nom)) }
+def versionApp = lireJson('package.json').version
+def numeros = versionApp.tokenize('.')*.toInteger()
+
+// Clé de signature personnelle, hors dépôt. Sans elle, l'APK est signé avec la clé de test d'Android.
+def cle = new Properties()
+def fichierCle = new File(rootDir.parentFile, 'cle.properties')
+if (fichierCle.exists()) fichierCle.withInputStream { cle.load(it) }
+
+android {
+    namespace = "fr.plancourse.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "fr.plancourse.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode numeros[0] * 10000 + numeros[1] * 100 + numeros[2]
+        versionName versionApp
+        resValue "string", "app_name", lireJson('capacitor.config.json').appName
+        resValue "string", "title_activity_main", lireJson('capacitor.config.json').appName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        perso {
+            if (cle.storeFile) {
+                storeFile new File(rootDir.parentFile, cle.storeFile)
+                storePassword cle.storePassword
+                keyAlias cle.keyAlias
+                keyPassword cle.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig cle.storeFile ? signingConfigs.perso : signingConfigs.debug
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+

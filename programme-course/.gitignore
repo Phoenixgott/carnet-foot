@@ -1,0 +1,8 @@
+node_modules/
+dist/
+livraison/
+*.log
+# Clé de signature : ne jamais la publier
+*.jks
+*.keystore
+cle.properties
