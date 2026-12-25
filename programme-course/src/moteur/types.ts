@@ -21,6 +21,8 @@ export interface Profil {
   sortiesParSemaine: number;
   /** Allure habituelle en secondes par km. */
   allureHabituelle: number;
+  /** Correction tirée des séances notées : 0,97 = 3 % plus vite. 1 si absente. */
+  coefAllure?: number;
   longueRecenteKm: number;
   /** Volume hebdomadaire habituel en km (estimé si non renseigné). */
   volumeHebdoKm: number;
@@ -70,6 +72,8 @@ export interface Semaine {
   /** Plafond appliqué, dans l'unité de la phase (km de course en A, minutes en B et C). */
   plafond: number;
   messages: string[];
+  /** Acceptée d'office au début de la semaine, sans réponse de l'athlète. */
+  auto?: boolean;
 }
 
 export type Version = 'normale' | 'allegee' | 'decalee' | 'sans_impact';

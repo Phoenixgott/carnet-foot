@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { CONFIG, PERSONNAGE } from '../config';
-import { noterSeance } from '../etat';
+import { bilansAFaire, noterReste, noterSeance, repondreAllure, valider } from '../etat';
+import { proposerAllure } from '../moteur/ajustement';
 import { JOURS, ecartJours, formatDate, formatDateCourte, jourSemaine } from '../moteur/dates';
-import { allureReelle } from '../moteur/allures';
+import { allureReelle, saisieDouteuse } from '../moteur/allures';
 import { calculerProgression } from '../moteur/progression';
 import { estJourJ, libelleCreneau } from '../moteur/seances';
 import { resumeSemaine, semaineDuPlan } from '../moteur/plan';
 import type { Seance } from '../moteur/types';
 import { Champ, Feuille, Icone, LigneSeance, dosePrincipale, nb, texteAllure } from './composants';
 import { useApp } from './contexte';
+import { useActiverRappels } from './Rappels';
 
 export function Rebours({ nom, date }: { nom: string; date: string }) {
   const { aujourdhui } = useApp();
@@ -55,17 +57,22 @@ export function FeuilleSeance({ s, onFermer }: { s: Seance; onFermer: () => void
   const { etat, plan, aujourdhui, agir, annoncer } = useApp();
   const suivi = etat.suivi[s.id];
   const [ressenti, setRessenti] = useState<number | null>(suivi?.ressenti ?? null);
-  const [km, setKm] = useState(suivi?.km != null ? String(suivi.km).replace('.', ',') : '');
+  // La natation se note en mètres, comme au bord du bassin. Tout est gardé en km.
+  const unite = s.sport === 'natation' ? 1000 : 1;
+  const [km, setKm] = useState(suivi?.km != null ? String(Math.round(suivi.km * unite * 100) / 100).replace('.', ',') : '');
   const [minutes, setMinutes] = useState(suivi?.minutes != null ? String(suivi.minutes) : '');
   const future = s.date > aujourdhui;
-  const valeurs = [km, minutes].map((t) => (t.trim() ? Number(t.replace(',', '.')) : null));
-  const invalide = valeurs.some((x) => x !== null && !(x > 0 && x < 1500));
+  const lire = (t: string) => (t.trim() ? Number(t.replace(/\s/g, '').replace(',', '.')) : null);
+  const [distance, duree] = [lire(km), lire(minutes)];
+  const valeurs = [distance === null ? null : distance / unite, duree] as const;
+  const invalide = (distance !== null && !(distance > 0 && distance <= (unite === 1000 ? 10_000 : 400))) || (duree !== null && !(duree > 0 && duree < 1500));
 
-  const reelle = allureReelle(s.sport, valeurs[0]!, valeurs[1]!);
+  const reelle = allureReelle(s.sport, valeurs[0], valeurs[1]);
+  const douteuse = !invalide && saisieDouteuse(s.sport, valeurs[0], valeurs[1]);
   const noter = (statut: 'fait' | 'sautee') => {
     agir((e) => noterSeance(e, plan, s, {
       statut, ressenti: statut === 'fait' ? ressenti : null,
-      km: statut === 'fait' ? valeurs[0]! : null, minutes: statut === 'fait' ? valeurs[1]! : null, noteLe: aujourdhui,
+      km: statut === 'fait' ? valeurs[0] : null, minutes: statut === 'fait' ? valeurs[1] : null, noteLe: aujourdhui,
     }, aujourdhui));
     annoncer(statut === 'fait' ? `${s.titre} : bien joué.` : 'Noté. La suite du plan s\'adapte, tu n\'as rien à rattraper.');
     onFermer();
@@ -81,11 +88,12 @@ export function FeuilleSeance({ s, onFermer }: { s: Seance; onFermer: () => void
             ))}</div>
           </fieldset>
           <div className="deux">
-            <Champ label="Distance réelle" inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} aide="en km, facultatif" />
-            <Champ label="Durée réelle" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} aide="en minutes, facultatif" />
+            {s.sport !== 'renfo' && <Champ label={s.sport === 'brick' ? 'Distance à vélo' : 'Distance réelle'} inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} aide={unite === 1000 ? 'en mètres, facultatif' : 'en km, facultatif'} />}
+            <Champ label="Durée réelle" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} aide={s.sport === 'brick' ? 'vélo et course, en minutes' : 'en minutes, facultatif'} />
           </div>
-          {!invalide && reelle && <p className="note">Ton allure moyenne : <b>{reelle}</b></p>}
-          {invalide && <p className="erreur" role="alert">Écris un nombre positif, par exemple 8,5.</p>}
+          {!invalide && !douteuse && reelle && <p className="note">Ton allure moyenne : <b>{reelle}</b></p>}
+          {douteuse && <p className="note attention">Vérifie la distance et la durée : l'allure obtenue ne paraît pas possible.</p>}
+          {invalide && <p className="erreur" role="alert">{unite === 1000 ? 'Écris la distance en mètres, par exemple 950, et la durée en minutes.' : 'Écris un nombre positif, par exemple 8,5.'}</p>}
           <div className="actions">
             <button type="button" className="principal" disabled={invalide} onClick={() => noter('fait')}>Fait</button>
             {!suivi && <button type="button" className="secondaire" onClick={() => noter('sautee')}>Pas cette fois</button>}
@@ -98,13 +106,18 @@ export function FeuilleSeance({ s, onFermer }: { s: Seance; onFermer: () => void
 }
 
 export function Aujourdhui({ aValider }: { aValider: number | null }) {
-  const { etat, profil, plan, aujourdhui, ouvrirSemaine } = useApp();
+  const { etat, profil, plan, aujourdhui, agir, annoncer, ouvrirSemaine } = useApp();
+  const activerRappels = useActiverRappels();
   const [ouverte, setOuverte] = useState<string | null>(null);
   const semaine = semaineDuPlan(plan, aujourdhui);
   const duJour = semaine?.seances.filter((s) => s.date === aujourdhui) ?? [];
   const toutes = plan.flatMap((s) => s.seances);
   const suivante = toutes.find((s) => s.date > aujourdhui);
   const aNoter = (semaine?.seances ?? []).filter((s) => s.date < aujourdhui && !etat.suivi[s.id]);
+  const bilans = bilansAFaire(etat, plan, aujourdhui);
+  const bilan = bilans[0];
+  const allure = proposerAllure(plan, etat.suivi, profil, etat.decisionsAllure, aujourdhui);
+  const gardee = semaine?.auto && !semaine.seances.some((s) => etat.suivi[s.id]) ? semaine : null;
   const p = calculerProgression(plan, etat.suivi);
   const avant = ecartJours(aujourdhui, CONFIG.debut);
   const seance = toutes.find((s) => s.id === ouverte);
@@ -131,6 +144,17 @@ export function Aujourdhui({ aValider }: { aValider: number | null }) {
         </section>
       )}
 
+      {gardee && (
+        <section className="carte">
+          <h2>Semaine {gardee.numero} : je garde la proposition</h2>
+          <p>Elle a commencé sans ta réponse : {resumeSemaine(gardee)}. Tu peux encore l'adapter.</p>
+          <div className="actions paire">
+            <button type="button" className="secondaire" onClick={() => agir((e) => valider(e, gardee, aujourdhui))}>Ça me va</button>
+            <button type="button" className="secondaire" onClick={() => ouvrirSemaine(gardee.numero)}>Voir la semaine</button>
+          </div>
+        </section>
+      )}
+
       {duJour.map((s) => {
         const suivi = etat.suivi[s.id];
         return (
@@ -153,6 +177,41 @@ export function Aujourdhui({ aValider }: { aValider: number | null }) {
             <><h2>Repos aujourd'hui</h2><p>C'est pendant le repos que l'entraînement fait effet. Marche, étire-toi si tu en as envie, dors bien.</p></>
           )}
           {suivante && <><h3>Prochaine séance</h3><LigneSeance s={suivante} suivi={etat.suivi[suivante.id]} onClick={() => setOuverte(suivante.id)} /></>}
+        </section>
+      )}
+
+      {bilan && (
+        <section className="carte bilan"><h2>Semaine {bilan.semaine.numero} : qu'as-tu fait ?</h2>
+          <p>{bilan.seances.length > 1 ? `${bilan.seances.length} séances ne sont pas notées` : 'Une séance n\'est pas notée'}. Sans réponse, {bilan.seances.length > 1 ? 'elles comptent comme faites' : 'elle compte comme faite'} et la suite du plan s'appuie dessus.</p>
+          <div className="actions paire">
+            <button type="button" className="secondaire" onClick={() => { agir((e) => noterReste(e, bilan, 'fait', aujourdhui)); annoncer('C\'est noté, bravo.'); }}>Tout fait</button>
+            <button type="button" className="secondaire" onClick={() => { agir((e) => noterReste(e, bilan, 'sautee', aujourdhui)); annoncer('Noté. La suite du plan repart plus doucement.'); }}>Rien fait</button>
+          </div>
+          <small>Ou séance par séance :</small>
+          {bilan.seances.map((s) => <LigneSeance key={s.id} s={s} onClick={() => setOuverte(s.id)} />)}
+          {bilans.length > 1 && <small>Ensuite : {bilans.length - 1} autre{bilans.length > 2 ? 's' : ''} semaine{bilans.length > 2 ? 's' : ''} à compléter.</small>}
+        </section>
+      )}
+
+      {allure && (
+        <section className="carte allure-proposee">
+          <h2>{allure.sens === 'plus_vite' ? 'Tu progresses' : 'Un peu trop rapide ?'}</h2>
+          <p>Sur tes {allure.seances} dernières séances {{ course: 'de course facile', natation: 'de natation', velo: 'de vélo' }[allure.sport]}, tu vas {allure.sens === 'plus_vite' ? 'plus vite' : 'moins vite'} que prévu, avec un ressenti de {nb(allure.ressenti)}/10.</p>
+          <p>{allure.sport === 'course' ? 'Allure facile' : allure.sport === 'natation' ? 'Allure de nage' : 'Vitesse à vélo'} : <b>{allure.avant}</b> deviendrait <b>{allure.apres}</b>.{allure.sport === 'course' ? ' Les allures semi et vite suivraient ; l\'allure marathon dépend de ton objectif et ne change pas.' : ''}</p>
+          <div className="actions">
+            <button type="button" className="principal" onClick={() => { agir((e) => repondreAllure(e, allure, true, aujourdhui)); annoncer('Allures ajustées pour les semaines pas encore validées.'); }}>Ajuster</button>
+            <button type="button" className="secondaire" onClick={() => { agir((e) => repondreAllure(e, allure, false, aujourdhui)); annoncer('Allures inchangées.'); }}>Garder mes allures</button>
+          </div>
+        </section>
+      )}
+
+      {etat.rappels.actif === null && Object.keys(etat.verrouillees).length > 0 && aujourdhui <= CONFIG.half.date && (
+        <section className="carte"><h2>Un rappel les jours de séance ?</h2>
+          <p>Une notification avec la distance et l'allure du jour, et un bilan le dimanche soir. L'heure se règle dans Outils.</p>
+          <div className="actions">
+            <button type="button" className="principal" onClick={() => void activerRappels()}>Activer les rappels</button>
+            <button type="button" className="secondaire" onClick={() => agir((e) => ({ ...e, rappels: { ...e.rappels, actif: false } }))}>Non merci</button>
+          </div>
         </section>
       )}
 

@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.3.0 (25/12/2026)
+
+- Rappels sur le téléphone : une notification les jours de séance avec la distance et l'allure, la veille des deux courses, et un bilan le dimanche soir. Heure au choix, essai et arrêt dans Outils. Facultatifs.
+- Une semaine commencée sans réponse garde la proposition au lieu de compter pour zéro. L'app demande ensuite ce qui a été fait : tout, rien, ou séance par séance. La suite du plan en tient compte.
+- La natation se note en mètres. Une distance et une durée incompatibles sont signalées.
+- Après trois séances notées nettement plus rapides et faciles (ou plus lentes et dures), l'app propose d'ajuster tes allures de 3 % au plus. Rien ne change sans ton accord.
+- Avant le half, la course longue passe avant les petites séances : en partant de 20 km par semaine, elle atteint 16 km au lieu de 8,5. La projection affiche aussi la distance à pied.
+- Installer l'app en cours de programme ne fait plus repartir le plan de trop bas.
+
 ## 1.2.0 (25/12/2026)
 
 Programme refait à partir de sources publiées (liste dans le README).

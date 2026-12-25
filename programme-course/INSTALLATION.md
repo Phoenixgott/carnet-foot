@@ -1,6 +1,6 @@
 # Installer l'application sur ton Samsung
 
-Il te faut un téléphone sous Android 7 ou plus récent, et le fichier `plan-course-2027-v1.2.0.apk`.
+Il te faut un téléphone sous Android 7 ou plus récent, et le fichier `plan-course-2027-v1.3.0.apk`.
 
 ## 1. Récupérer le fichier
 
@@ -25,6 +25,13 @@ Si l'installation reste bloquée, ouvre **Paramètres**, **Sécurité et confide
 4. Ouvre **Plan Course 2027**.
 
 Ensuite, retire l'autorisation de l'étape 2 et réactive le Bloqueur automatique.
+
+## Recevoir les rappels
+
+1. Dans l'app, ouvre **Outils**, **Rappels**, **Activer les rappels**, puis accepte la demande d'Android.
+2. Touche **Faire un essai** et quitte l'app : une notification arrive en 10 secondes environ.
+
+Rien n'arrive ? Samsung met en veille les applications peu ouvertes. Va dans **Paramètres**, **Batterie**, **Limites d'utilisation en arrière-plan**, **Applications jamais en veille**, et ajoute **Plan Course 2027**. Les noms changent un peu selon la version.
 
 ## Mettre à jour
 

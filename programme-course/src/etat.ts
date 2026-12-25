@@ -1,10 +1,16 @@
 /** État de l'application et transitions, en fonctions pures (testées dans tests/etat.test.ts). */
 import { CONFIG } from './config';
+import { type PropositionAllure, type SportAllure, profilAjuste } from './moteur/ajustement';
+import { SEMAINES } from './moteur/calendrier';
+import { ajouterJours } from './moteur/dates';
+import { allureNage } from './moteur/allures';
 import { MOTIFS, type PropositionVersion } from './moteur/decisions';
 import { AJUSTEMENT_NEUTRE, type Contexte, genererPlan } from './moteur/plan';
+import type { ReglageRappels } from './moteur/rappels';
+import { estJourJ } from './moteur/seances';
 import type { Ajustement, Motif, Profil, Seance, Semaine, Suivi, SuiviSeance } from './moteur/types';
 
-export type ActionHistorique = 'validee' | 'refusee' | 'modifiee' | 'rouverte' | 'objectif';
+export type ActionHistorique = 'validee' | 'refusee' | 'modifiee' | 'rouverte' | 'acceptee' | 'objectif' | 'allure';
 export interface EntreeHistorique {
   date: string;
   semaine: number | null;
@@ -25,17 +31,24 @@ export interface Etat {
   conservees: Record<number, Seance[]>;
   suivi: Suivi;
   historique: EntreeHistorique[];
+  rappels: ReglageRappels;
+  /** Par sport, seules les séances après cette date servent à proposer une nouvelle allure. */
+  decisionsAllure: Partial<Record<SportAllure, string>>;
 }
 
 export const ETAT_INITIAL: Etat = {
   version: 1, programme: 2, introVue: false, profil: null, objectifMin: CONFIG.marathon.objectifMin,
   seances: { ...CONFIG.seancesParSemaine },
   ajustements: {}, verrouillees: {}, conservees: {}, suivi: {}, historique: [],
+  rappels: { actif: null, heure: null }, decisionsAllure: {},
 };
+
+/** Date de création du profil. Avant, l'app ne sait pas ce qui a été fait. */
+const creation = (e: Etat): string => e.historique.find((h) => h.action === 'objectif')?.date ?? '';
 
 export const contexteDe = (e: Etat, profil: Profil, aujourdhui: string): Contexte => ({
   profil, objectifMin: e.objectifMin, seances: e.seances, ajustements: e.ajustements,
-  verrouillees: e.verrouillees, conservees: e.conservees, suivi: e.suivi, aujourdhui,
+  verrouillees: e.verrouillees, conservees: e.conservees, suivi: e.suivi, aujourdhui, depuis: creation(e),
 });
 
 export const planDe = (e: Etat, aujourdhui: string): Semaine[] => (e.profil ? genererPlan(contexteDe(e, e.profil, aujourdhui)) : []);
@@ -46,13 +59,60 @@ const noter = (e: Etat, date: string, semaine: number | null, action: ActionHist
 const sans = <T>(r: Record<number, T>, garder: (n: number) => boolean): Record<number, T> =>
   Object.fromEntries(Object.entries(r).filter(([n]) => garder(Number(n)))) as Record<number, T>;
 
+const verrouiller = (e: Etat, semaine: Semaine, date: string, action: 'validee' | 'acceptee', detail: string): Etat => ({
+  ...e,
+  verrouillees: { ...e.verrouillees, [semaine.numero]: semaine },
+  conservees: sans(e.conservees, (n) => n !== semaine.numero),
+  historique: noter(e, date, semaine.numero, action, detail),
+});
+
 export function valider(e: Etat, semaine: Semaine, date: string): Etat {
-  return {
-    ...e,
-    verrouillees: { ...e.verrouillees, [semaine.numero]: semaine },
-    conservees: sans(e.conservees, (n) => n !== semaine.numero),
-    historique: noter(e, date, semaine.numero, 'validee', `${semaine.seances.length} séances`),
-  };
+  const { auto: _, ...s } = semaine;
+  return verrouiller(e, s, date, 'validee', `${s.seances.length} séances`);
+}
+
+/**
+ * Semaines commencées sans réponse : la proposition du premier jour est gardée, comme si elle avait été validée.
+ * À appeler au lancement et à chaque changement de date, jamais juste après une réouverture.
+ */
+export function accepterOubliees(e: Etat, aujourdhui: string): Etat {
+  if (!e.profil) return e;
+  let r = e;
+  for (const { numero: n, debut, fin } of SEMAINES) {
+    if (debut >= aujourdhui) break;
+    if (r.verrouillees[n] || fin < creation(e)) continue;
+    // La proposition vue en dernier : celle du début de semaine, de la création du profil ou de la réouverture.
+    const rouverte = r.historique.filter((h) => h.semaine === n && h.action === 'rouverte').at(-1)?.date ?? '';
+    const vue = [debut, creation(e), rouverte].reduce((a, b) => (b > a ? b : a));
+    if (vue >= aujourdhui) continue;
+    const semaine = planDe(r, vue)[n - 1]!;
+    const connue = r.historique.filter((h) => h.semaine === n).at(-1)?.action === 'acceptee';
+    const suivant = verrouiller(r, { ...semaine, auto: true }, aujourdhui, 'acceptee', 'Sans réponse de ta part, la proposition est gardée');
+    r = connue ? { ...suivant, historique: r.historique } : suivant;
+  }
+  return r;
+}
+
+/** Une note sur une semaine passée change la base : les semaines suivantes gardées d'office et sans note sont refaites. */
+function refaireGardees(e: Etat, n: number, aujourdhui: string): Etat {
+  const notees = new Set(Object.keys(e.suivi).map((id) => Number(id.slice(1, 3))));
+  const garder = (k: number) => k <= n || !e.verrouillees[k]!.auto || notees.has(k);
+  return Object.keys(e.verrouillees).every((k) => garder(Number(k))) ? e
+    : accepterOubliees({ ...e, verrouillees: sans(e.verrouillees, garder) }, aujourdhui);
+}
+
+export interface Bilan { semaine: Semaine; seances: Seance[] }
+
+/** Semaines finies depuis quatre semaines au plus où des séances ne sont pas notées, la plus ancienne d'abord. */
+export const bilansAFaire = (e: Etat, plan: Semaine[], aujourdhui: string): Bilan[] => plan
+  .filter((s) => e.verrouillees[s.numero] && s.fin < aujourdhui && s.fin >= ajouterJours(aujourdhui, -28))
+  .map((semaine) => ({ semaine, seances: semaine.seances.filter((x) => !estJourJ(x.type) && !e.suivi[x.id]) }))
+  .filter((b) => b.seances.length > 0);
+
+/** Répond d'un coup pour toutes les séances pas encore notées d'une semaine finie. */
+export function noterReste(e: Etat, bilan: Bilan, statut: SuiviSeance['statut'], date: string): Etat {
+  const note: SuiviSeance = { statut, ressenti: null, km: null, minutes: null, noteLe: date };
+  return refaireGardees({ ...e, suivi: { ...e.suivi, ...Object.fromEntries(bilan.seances.map((s) => [s.id, note])) } }, bilan.semaine.numero, date);
 }
 
 export function refuser(e: Etat, n: number, motif: Motif, texte: string, choix: PropositionVersion, date: string): Etat {
@@ -95,14 +155,50 @@ export function noterSeance(e: Etat, plan: Semaine[], seance: Seance, suivi: Sui
   const nouveau = { ...base.suivi };
   if (suivi) nouveau[seance.id] = suivi;
   else delete nouveau[seance.id];
-  return { ...base, suivi: nouveau };
+  return refaireGardees({ ...base, suivi: nouveau }, n, date);
+}
+
+/** Dernier jour des semaines déjà validées : elles gardent leurs anciennes allures, donc ne servent plus à comparer. */
+const finDesValidees = (e: Etat, date: string): string =>
+  Object.values(e.verrouillees).reduce((a, s) => (s.fin > a ? s.fin : a), date);
+
+const NOMS_SPORTS: Record<SportAllure, string> = { course: 'Course', natation: 'Natation', velo: 'Vélo' };
+
+/** Accepter ou refuser une nouvelle allure. Rien ne change sans cette réponse. */
+export function repondreAllure(e: Etat, p: PropositionAllure, accepte: boolean, date: string): Etat {
+  if (!e.profil) return e;
+  return {
+    ...e,
+    profil: accepte ? profilAjuste(e.profil, p.sport, p.facteur) : e.profil,
+    decisionsAllure: { ...e.decisionsAllure, [p.sport]: accepte ? finDesValidees(e, date) : date },
+    historique: noter(e, date, null, 'allure', `${NOMS_SPORTS[p.sport]} : ${accepte ? `${p.avant} devient ${p.apres}` : `${p.avant} conservé`}`),
+  };
+}
+
+/** Revient aux allures de course calculées depuis le profil. */
+export function annulerCorrection(e: Etat, date: string): Etat {
+  if (!e.profil) return e;
+  const { coefAllure: _, ...profil } = e.profil;
+  return {
+    ...e, profil, decisionsAllure: { ...e.decisionsAllure, course: finDesValidees(e, date) },
+    historique: noter(e, date, null, 'allure', 'Course : retour aux allures du profil'),
+  };
 }
 
 /** Changer d'objectif ou de profil recalcule tout ce qui n'est pas validé. */
 export function enregistrerProfil(e: Etat, profil: Profil, objectifMin: number, date: string): Etat {
   const change = e.profil !== null && e.objectifMin !== objectifMin;
+  const { coefAllure: _, ...neuf } = profil;
+  const pareil = (lire: (p: Profil) => unknown) => e.profil !== null && JSON.stringify(lire(e.profil)) === JSON.stringify(lire(profil));
+  // Une allure saisie à la main remplace la correction tirée des séances.
+  const memeCourse = pareil((p) => [p.reference, p.allureHabituelle]);
+  const coef = memeCourse ? e.profil?.coefAllure : undefined;
+  const decisionsAllure = { ...e.decisionsAllure };
+  if (e.profil && !memeCourse) decisionsAllure.course = finDesValidees(e, date);
+  if (e.profil && !pareil((p) => allureNage(p))) decisionsAllure.natation = finDesValidees(e, date);
+  if (e.profil && !pareil((p) => p.velo.vitesse ?? null)) decisionsAllure.velo = finDesValidees(e, date);
   return {
-    ...e, profil, objectifMin,
+    ...e, profil: coef ? { ...neuf, coefAllure: coef } : neuf, objectifMin, decisionsAllure,
     historique: change || !e.profil
       ? noter(e, date, null, 'objectif', `Objectif marathon : ${Math.floor(objectifMin / 60)}h${String(objectifMin % 60).padStart(2, '0')}`)
       : e.historique,

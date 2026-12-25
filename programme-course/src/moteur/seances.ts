@@ -282,3 +282,15 @@ export function creerSeance(cle: Cle, type: TypeSeance, dose: Dose, c: ContexteS
 }
 
 export const libelleCreneau = (p: Profil): string => CRENEAUX[p.creneau];
+
+export const nb = (x: number): string => x.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+
+/** « 8,5 km, 57 min, à 6:40/km » : dans les listes et dans les rappels. */
+export const detailSeance = (s: Seance): string => {
+  const morceaux = [estJourJ(s.type) ? null : formatDuree(s.dureeMin)];
+  if (s.sport === 'course') morceaux.unshift(`${nb(s.kmCourse)} km`);
+  if (s.sport === 'natation') morceaux.unshift(`${s.mNatation.toLocaleString('fr-FR')} m`);
+  if (s.sport === 'velo' || s.sport === 'brick') morceaux.unshift(`${s.kmVelo} km de vélo${s.sport === 'brick' ? ` + ${nb(s.kmCourse)} km à pied` : ''}`);
+  if (!estJourJ(s.type) && s.cible) morceaux.push(`à ${s.cible}`);
+  return morceaux.filter(Boolean).join(', ');
+};

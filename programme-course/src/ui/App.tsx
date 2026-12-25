@@ -1,9 +1,11 @@
 import { App as AppNative } from '@capacitor/app';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type Etat, enregistrerProfil, planDe } from '../etat';
+import { type Etat, accepterOubliees, enregistrerProfil, planDe } from '../etat';
 import { SEMAINE_MARATHON } from '../moteur/calendrier';
 import { isoLocal } from '../moteur/dates';
 import { prochaineAValider } from '../moteur/plan';
+import { heureDesRappels, rappelsAProgrammer } from '../moteur/rappels';
+import { synchroniser } from '../rappels';
 import { enregistrer } from '../stockage';
 import { Aujourdhui } from './Aujourdhui';
 import { Contexte, empilerRetour, retour } from './contexte';
@@ -42,6 +44,9 @@ export function App({ initial }: { initial: Etat }) {
     return () => { document.removeEventListener('visibilitychange', maj); clearInterval(id); };
   }, []);
 
+  // Une semaine commencée sans réponse est gardée telle que proposée.
+  useEffect(() => agir((e) => accepterOubliees(e, aujourdhui)), [agir, aujourdhui]);
+
   useEffect(() => {
     const p = AppNative.addListener('backButton', () => { if (!retour()) void AppNative.exitApp(); });
     return () => { void p.then((x) => x.remove()); };
@@ -57,6 +62,17 @@ export function App({ initial }: { initial: Etat }) {
   }, [annonce]);
 
   const plan = useMemo(() => planDe(etat, aujourdhui), [etat, aujourdhui]);
+
+  // Les rappels du téléphone suivent le plan : recalculés à chaque changement, un court instant après.
+  const { rappels, suivi } = etat;
+  const creneau = etat.profil?.creneau;
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const maintenant = `${isoLocal(new Date())}T${new Date().toTimeString().slice(0, 5)}`;
+      void synchroniser(rappels.actif && creneau ? rappelsAProgrammer(plan, suivi, heureDesRappels(rappels, creneau), maintenant) : []);
+    }, 800);
+    return () => clearTimeout(id);
+  }, [plan, suivi, rappels, creneau]);
 
   if (!etat.introVue || rejouer) {
     return <Intro onFin={() => { setRejouer(false); agir((e) => ({ ...e, introVue: true })); }} />;

@@ -26,7 +26,7 @@ export function ListeSemaines({ aValider }: { aValider: number | null }) {
             const verrou = etat.verrouillees[s.numero];
             const faites = s.seances.filter((x) => etat.suivi[x.id]?.statut === 'fait').length;
             const enCours = s.debut <= aujourdhui && aujourdhui <= s.fin;
-            const statut = s.numero === aValider ? 'À valider' : verrou ? (s.debut <= aujourdhui ? `${faites}/${s.seances.length} faites` : 'Validée') : s.fin < aujourdhui ? 'Non suivie' : 'Aperçu';
+            const statut = s.numero === aValider ? 'À valider' : verrou ? (s.debut <= aujourdhui ? `${faites}/${s.seances.length} faites` : 'Validée') : s.fin < aujourdhui ? 'Avant l\'app' : 'Aperçu';
             return (
               <button type="button" key={s.numero} className={`semaine ${enCours ? 'en-cours' : ''} ${verrou ? 'validee' : ''}`} onClick={() => ouvrirSemaine(s.numero)}>
                 <b className="semaine-num">{s.numero}</b>
@@ -72,6 +72,7 @@ export function DetailSemaine({ n, aValider, onRetour }: { n: number; aValider: 
         <p>Du {formatDate(s.debut)} au {formatDate(s.fin)}. {NOMS_SEMAINES[s.type]}, {resumeSemaine(s)}.</p>
       </header>
 
+      {verrou && etat.verrouillees[n]!.auto && <p className="note">Tu n'avais pas répondu : la proposition a été gardée d'office.</p>}
       {s.messages.map((m) => <p key={m} className="note">{m}</p>)}
 
       {mode === 'modif' && (

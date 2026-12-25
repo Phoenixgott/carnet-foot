@@ -46,6 +46,12 @@ export const CONFIG = {
   hausseMax: 0.1,
   /** Phase half, tous sports confondus : surtout du vélo et de la natation, sans impact. La course garde 10 %. */
   hausseMaxHalf: 0.15,
+  /** Part de la semaine réservée à la course longue quand le volume est petit. */
+  partLongueHalf: 0.22,
+  /** Correction des allures : au moins 3 séances notées en 28 jours (49 à vélo, où peu de sorties sont comparables), un écart net et un ressenti cohérent ; 3 % au plus à la fois. */
+  ajustementAllure: { seances: 3, jours: { course: 28, natation: 28, velo: 49 }, ecart: { course: 0.03, natation: 0.07, velo: 0.06 }, correction: 0.03, facile: 5, dur: 6 },
+  /** Rappels programmés à l'avance, en jours. Recalculés à chaque ouverture de l'app. */
+  rappelsJours: 42,
   semaineAllegee: 0.725, // -27,5 %, au milieu de la fourchette -25 / -30 %
   semaineAffutage: 0.5,
   longueMaxKm: 30,

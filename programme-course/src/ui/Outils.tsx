@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { CONFIG, NOM_APP } from '../config';
-import { ETAT_INITIAL, enregistrerProfil, lireSauvegarde } from '../etat';
+import { ETAT_INITIAL, accepterOubliees, annulerCorrection, enregistrerProfil, lireSauvegarde } from '../etat';
 import { allureMarathon, allureNage, alluresDuPlan, formatAllure, formatChrono, formatDuree, formatVitesse, lireChrono, passagesHalf, passagesMarathon, vitessesVelo } from '../moteur/allures';
 import { formatDate } from '../moteur/dates';
 import { testerFaisabilite } from '../moteur/faisabilite';
 import { BoutonConfirme, Champ, Choix } from './composants';
 import { useApp } from './contexte';
+import { Rappels } from './Rappels';
 
 function Allures() {
   const { profil, agir, etat, aujourdhui, annoncer } = useApp();
@@ -14,7 +15,10 @@ function Allures() {
   const s = lireChrono(temps);
   const [min, max] = dist === '10k' ? [25 * 60, 120 * 60] : [58 * 60, 240 * 60];
   const valide = s !== null && s >= min && s <= max;
-  const a = alluresDuPlan(valide ? { ...profil, reference: { distance: dist, secondes: s } } : profil, etat.objectifMin);
+  const nouveau = valide && (profil.reference?.secondes !== s || profil.reference.distance !== dist);
+  // Un nouveau temps remplace la correction tirée des séances.
+  const a = alluresDuPlan(nouveau ? { reference: { distance: dist, secondes: s }, allureHabituelle: profil.allureHabituelle } : profil, etat.objectifMin);
+  const ecart = Math.round((1 - (profil.coefAllure ?? 1)) * 100);
   const v = vitessesVelo(profil);
   const nage = allureNage(profil);
   const course: [string, string, number][] = [
@@ -24,7 +28,6 @@ function Allures() {
     ['Semi', 'Blocs de 6 à 10 min', a.semi],
     ['Vite', 'Fractionné court', a.vite],
   ];
-  const nouveau = valide && (profil.reference?.secondes !== s || profil.reference.distance !== dist);
   return (
     <section className="carte"><h2>Tes allures</h2>
       <Choix nom="Distance" colonnes={2} options={[{ v: '10k', l: '10 km' }, { v: 'semi', l: 'Semi' }]} valeur={dist} onChange={(v) => setDist(v as '10k' | 'semi')} />
@@ -35,6 +38,9 @@ function Allures() {
       <ul className="zones">{course.map(([nom, usage, x], i) => (
         <li key={nom} className={`z${i + 1}`}><b>{i + 1}</b><span><b>{nom}</b><small>{usage}</small></span><em>{formatAllure(x)}/km</em></li>
       ))}</ul>
+      {!nouveau && ecart !== 0 && (
+        <p className="note">Corrigées de {Math.abs(ecart)} % ({ecart > 0 ? 'plus vite' : 'moins vite'}) d'après tes séances. <button type="button" className="discret" onClick={() => { agir((e) => annulerCorrection(e, aujourdhui)); annoncer('Allures de ton profil rétablies.'); }}>Revenir aux allures du profil</button></p>
+      )}
       <h3>Natation et vélo</h3>
       <table><tbody>
         <tr><th>Nage facile</th><td>{formatAllure(nage + 15)}/100 m</td></tr>
@@ -106,7 +112,7 @@ function Donnees() {
         <div className="champ"><label htmlFor="restaurer">Colle ta sauvegarde</label><textarea id="restaurer" rows={3} value={texte} onChange={(e) => setTexte(e.target.value)} />
           {texte.trim() && !lue && <small className="erreur">Ce texte n'est pas une sauvegarde complète. Copie-la en entier.</small>}
           {lue && <small>Sauvegarde valide : {Object.keys(lue.verrouillees).length} semaines validées, {Object.keys(lue.suivi).length} séances notées.</small>}</div>
-        {lue && <BoutonConfirme confirmation="Confirmer : remplacer mes données" onConfirme={() => { agir(() => lue); setTexte(''); annoncer('Sauvegarde restaurée.'); }}>Restaurer</BoutonConfirme>}
+        {lue && <BoutonConfirme confirmation="Confirmer : remplacer mes données" onConfirme={() => { agir(() => accepterOubliees(lue, aujourdhui)); setTexte(''); annoncer('Sauvegarde restaurée.'); }}>Restaurer</BoutonConfirme>}
       </details>
       <details><summary>Tout effacer</summary>
         <p>Efface le profil, le plan et le suivi. Impossible à annuler.</p>
@@ -137,6 +143,7 @@ export function Outils({ onProfil, onIntro }: { onProfil: () => void; onIntro: (
         <p>Vérifie auprès de chaque organisateur la licence et le certificat exigés, pour {CONFIG.marathon.nom} et pour {CONFIG.half.nom}. Les règles diffèrent selon le pays et changent d'une année à l'autre.</p>
         <p>Openlakes : combinaison obligatoire sous 16 °C, interdite quand l'eau est chaude. Le site donne deux seuils, 23 et 24,5 °C : vérifie la semaine de la course.</p>
       </section>
+      <Rappels />
       <section className="carte"><h2>Réglages</h2>
         <fieldset><legend>Séances par semaine avant Rome</legend>
           <Choix nom="Séances avant Rome" colonnes={3} options={[3, 4, 5].map((v) => ({ v, l: String(v) }))} valeur={etat.seances.A} onChange={(v) => agir((e) => ({ ...e, seances: { ...e.seances, A: v } }))} /></fieldset>

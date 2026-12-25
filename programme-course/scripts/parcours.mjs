@@ -148,7 +148,7 @@ try {
 
   // 5. Dates clés, sombre, petit écran
   for (const [date, nom, o] of [
-    ['2027-03-14', 'rome', {}], ['2027-03-18', 'recup', {}], ['2027-04-01', 'phase-half', { sombre: true }], ['2027-05-29', 'brick', {}], ['2027-06-19', 'der', { sombre: true }], ['2027-06-25', 'fin', { largeur: 320 }],
+    ['2027-03-14', 'rome', {}], ['2027-03-18', 'recup', {}], ['2027-03-29', 'phase-half', { sombre: true }], ['2027-05-29', 'brick', {}], ['2027-06-19', 'der', { sombre: true }], ['2027-06-25', 'fin', { largeur: 320 }],
   ]) {
     p = await ouvrir(date, { etat: etat2, ...o });
     await photo(p, `jour-${nom}`);
@@ -162,6 +162,57 @@ try {
     if (nom === 'fin') for (const t of ['Semaines', 'Progrès', 'Outils']) { await b(p, t).click(); await photo(p, `fin-${t}`); }
     await p.context().close();
   }
+
+  // 6. Semaines oubliées, bilan, natation en mètres, rappels
+  p = await ouvrir('2027-02-03', { etat });
+  await p.getByRole('heading', { name: 'Semaine 4 : je garde la proposition' }).waitFor();
+  await p.getByRole('heading', { name: 'Semaine 1 : qu\'as-tu fait ?' }).waitFor();
+  await photo(p, 'oubli');
+  await b(p, 'Tout fait').click();
+  await p.getByRole('heading', { name: 'Semaine 2 : qu\'as-tu fait ?' }).waitFor();
+  await p.locator('.bilan .ligne', { hasText: 'Natation' }).first().click();
+  const g = p.locator('dialog');
+  await g.getByText('en mètres, facultatif').waitFor();
+  await g.getByLabel('Durée réelle').fill('35');
+  await g.getByLabel('Distance réelle').fill('95');
+  await g.getByText('ne paraît pas possible').waitFor();
+  await g.getByLabel('Distance réelle').fill('950');
+  await g.getByText('3:41/100 m').waitFor();
+  await photo(p, 'noter-natation', false);
+  await g.getByRole('button', { name: 'Fait', exact: true }).click();
+  await b(p, 'Rien fait').click();
+  await p.getByRole('heading', { name: 'Semaine 3 : qu\'as-tu fait ?' }).waitFor();
+  assert.equal(Object.values(JSON.parse(await lireEtat(p)).suivi).find((x) => x.km)?.km, 0.95);
+  await b(p, 'Activer les rappels').click();
+  await b(p, 'Voir la semaine').click();
+  await p.getByText('gardée d\'office').waitFor();
+  await b(p, 'Rouvrir pour adapter').waitFor();
+  await b(p, 'Outils').click();
+  await p.getByLabel('Heure du rappel').fill('18:15');
+  await p.getByText('à 18:15').waitFor();
+  await p.locator('.carte', { has: p.getByRole('heading', { name: 'Rappels' }) }).scrollIntoViewIfNeeded();
+  await photo(p, 'rappels');
+  await b(p, 'Couper les rappels').click();
+  await b(p, 'Activer les rappels').waitFor();
+  const etat3 = JSON.parse(await lireEtat(p));
+  await p.context().close();
+
+  // 7. Trois sorties faciles nettement plus rapides : l'app propose, l'athlète décide
+  for (const s of [1, 2, 3].flatMap((n) => etat3.verrouillees[n].seances)) {
+    if (['footing', 'longue'].includes(s.type)) etat3.suivi[s.id] = { statut: 'fait', ressenti: 3, km: s.kmCourse, minutes: Math.round(s.dureeMin * 0.88), noteLe: s.date };
+  }
+  p = await ouvrir('2027-02-03', { etat: JSON.stringify(etat3), sombre: true, largeur: 320 });
+  await p.getByRole('heading', { name: 'Tu progresses' }).waitFor();
+  await photo(p, 'allure-proposee');
+  await b(p, 'Ajuster').click();
+  await p.getByRole('heading', { name: 'Tu progresses' }).waitFor({ state: 'detached' });
+  await b(p, 'Outils').click();
+  await p.getByText('Corrigées de 3 %').waitFor();
+  await photo(p, 'allures-corrigees');
+  await b(p, 'Revenir aux allures du profil').click();
+  await p.getByText('Corrigées de 3 %').waitFor({ state: 'detached' });
+  await p.context().close();
+
   assert.deepEqual(erreurs, []);
   console.log('Parcours complet : OK');
 } finally {

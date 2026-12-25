@@ -13,7 +13,11 @@ export const AJUSTEMENT_NEUTRE: Ajustement = {
 };
 
 /** Contexte complet : `conservees` = séances déjà faites ou passées d'une semaine rouverte. */
-export interface Contexte extends ContextePlan { conservees?: Record<number, Seance[]> }
+export interface Contexte extends ContextePlan {
+  conservees?: Record<number, Seance[]>;
+  /** Création du profil : avant, l'app ne sait rien et suppose ta semaine habituelle. */
+  depuis?: string;
+}
 
 interface Charge { km: number; minutes: number; longueKm: number }
 
@@ -36,12 +40,10 @@ function partFaite(s: Seance, suivi: Suivi): number {
 }
 
 function chargeEffective(s: Semaine, c: Contexte): Charge {
-  // Semaine passée jamais validée : seules les séances notées comptent, on ne construit pas sur le reste.
-  const nonSuivie = !c.verrouillees[s.numero] && s.fin < c.aujourdhui;
   const r: Charge = { km: 0, minutes: 0, longueKm: 0 };
   for (const x of s.seances) {
     if (estJourJ(x.type)) continue;
-    const part = nonSuivie && !c.suivi[x.id] ? 0 : partFaite(x, c.suivi);
+    const part = partFaite(x, c.suivi);
     r.km += x.kmCourse * part;
     r.minutes += x.dureeMin * part;
     if (x.type === 'longue') r.longueKm = Math.max(r.longueKm, x.kmCourse * part);
@@ -224,8 +226,22 @@ function dosesC(info: InfoSemaine, items: APlacer[], ref: Reference, facteur: nu
   const somme = mobiles.reduce((s, v) => s + v.m, 0);
   const total = plancher(Math.min(fixes + somme, max) * facteur, 5);
   const echelle = somme > 0 ? Math.min(1, Math.max(0, total - fixes) / somme) : 0;
+  // Semaine trop petite pour tout faire : la course longue garde sa part, puis la grande sortie vélo ; le reste se réduit.
   const but = mobiles.map((v) => v.m * echelle);
-  for (const v of mobiles) v.m = Math.max(15, plancher(v.m * echelle, 5));
+  if (echelle < 1) {
+    const dispo = Math.max(0, total - fixes);
+    const iLongue = mobiles.findIndex((v) => v.i.type === 'longue');
+    const iVelo = mobiles.findIndex((v) => v.i.cle === 'velo_long');
+    const autres = mobiles.map((_, k) => k).filter((k) => k !== iLongue && k !== iVelo);
+    if (iLongue >= 0) but[iLongue] = Math.min(mobiles[iLongue]!.m, Math.max(but[iLongue]!, Math.min(total * CONFIG.partLongueHalf, dispo * 0.45)));
+    const reste = dispo - (iLongue >= 0 ? but[iLongue]! : 0);
+    const court = Math.max(20, Math.min(45, total * 0.09));
+    if (iVelo >= 0) but[iVelo] = Math.min(mobiles[iVelo]!.m, Math.max(0, reste - autres.reduce((s, k) => s + Math.min(mobiles[k]!.m, court), 0)));
+    const pourAutres = reste - (iVelo >= 0 ? but[iVelo]! : 0);
+    const sommeAutres = autres.reduce((s, k) => s + mobiles[k]!.m, 0);
+    for (const k of autres) but[k] = sommeAutres ? (mobiles[k]!.m * pourAutres) / sommeAutres : 0;
+  }
+  mobiles.forEach((v, k) => { v.m = Math.max(15, plancher(but[k]!, 5)); });
   // Reliquat des arrondis : par crans de 5 min, à la séance la plus loin de sa cible.
   let reliquat = total - fixes - mobiles.reduce((s, v) => s + v.m, 0);
   while (mobiles.length && reliquat >= 5) {
@@ -383,7 +399,9 @@ export function genererPlan(c: Contexte): Semaine[] {
       semaine.messages.push('Pas de hausse cette semaine : la précédente a été éprouvante.');
     }
     plan.push(semaine);
-    charges.push(chargeEffective(semaine, c));
+    charges.push(c.depuis && info.fin < c.depuis && !c.verrouillees[n]
+      ? { km: p.volumeHebdoKm, minutes: minutesBase, longueKm: p.longueRecenteKm }
+      : chargeEffective(semaine, c));
   }
   return plan;
 }
@@ -412,6 +430,7 @@ export function projeter(plan: Semaine[], p: Profil): Projection {
   const longueMaxKm = max((x) => (x.type === 'longue' ? x.kmCourse : 0), 'A');
   const longueMaxMin = max((x) => (x.type === 'longue' ? x.dureeMin : 0), 'A');
   const veloMaxKm = max((x) => x.kmVelo, 'C');
+  const courseMaxKm = max((x) => (x.type === 'longue' ? x.kmCourse : 0), 'C');
   const nage = plan.some((s) => s.phase === 'C' && s.seances.some((x) => sportDe(x.type) === 'natation'));
   const messages: string[] = [];
   const sortie = `Marathon : ta plus longue sortie sera de ${longueMaxKm.toLocaleString('fr-FR')} km (${formatDuree(longueMaxMin)})`;
@@ -420,11 +439,12 @@ export function projeter(plan: Semaine[], p: Profil): Projection {
     : longueMaxMin >= 95
       ? `${sortie}. Terminer reste possible, garde de la marge sur l'allure.`
       : `${sortie}, c'est court. Prévois une alternance course et marche, et vise simplement l'arrivée.`);
-  messages.push(veloMaxKm >= 80
-    ? `Half : vélo jusqu'à ${veloMaxKm} km, la distance sera connue.`
-    : veloMaxKm >= 60
-      ? `Half : vélo jusqu'à ${veloMaxKm} km pour l'instant. Les 90 km restent faisables à allure tranquille.`
-      : `Half : vélo jusqu'à ${veloMaxKm} km seulement, c'est court pour aborder 90 km. Ajoute une séance par semaine si tu peux, ou garde en tête un format plus court.`);
+  const half = `Half : vélo jusqu'à ${veloMaxKm} km et course jusqu'à ${courseMaxKm.toLocaleString('fr-FR')} km`;
+  messages.push(veloMaxKm >= 80 && courseMaxKm >= 15
+    ? `${half}, les distances seront connues.`
+    : veloMaxKm >= 60 && courseMaxKm >= 11
+      ? `${half}. Terminer est réaliste à allure tranquille.`
+      : `${half} seulement, c'est court. Ajoute une séance par semaine si tu peux, ou garde en tête un format plus court.`);
   return { longueMaxKm, veloMaxKm, continuMaxM: nage ? continuNatation(PREMIERE_C + REPERES_C.natationComplete - 1, p) : 0, messages };
 }
 

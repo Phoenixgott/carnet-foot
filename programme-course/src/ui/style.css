@@ -56,6 +56,7 @@ button:disabled { opacity: .45; cursor: default; }
 .large { width: 100%; }
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .actions > button { flex: 1 1 9rem; }
+.actions.paire { display: grid; grid-template-columns: 1fr 1fr; }
 .actions.trois { display: grid; grid-template-columns: 1fr 1fr; }
 .actions.trois .principal { grid-column: 1 / -1; }
 

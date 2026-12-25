@@ -1,11 +1,11 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { formatAllure, formatDuree } from '../moteur/allures';
 import { JOURS_COURTS, formatDateCourte } from '../moteur/dates';
-import { estJourJ } from '../moteur/seances';
+import { detailSeance, nb } from '../moteur/seances';
 import type { Seance, Sport, SuiviSeance } from '../moteur/types';
 import { empilerRetour } from './contexte';
 
-export const nb = (x: number): string => x.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+export { nb };
 
 /** Dose principale : ce qu'on retient de la séance en un coup d'œil. */
 export function dosePrincipale(s: Seance): [string, string] {
@@ -15,15 +15,6 @@ export function dosePrincipale(s: Seance): [string, string] {
   const d = formatDuree(s.dureeMin);
   return d.endsWith(' min') ? [d.slice(0, -4), 'min'] : [d, ''];
 }
-
-export const detailSeance = (s: Seance): string => {
-  const morceaux = [estJourJ(s.type) ? null : formatDuree(s.dureeMin)];
-  if (s.sport === 'course') morceaux.unshift(`${nb(s.kmCourse)} km`);
-  if (s.sport === 'natation') morceaux.unshift(`${s.mNatation.toLocaleString('fr-FR')} m`);
-  if (s.sport === 'velo' || s.sport === 'brick') morceaux.unshift(`${s.kmVelo} km de vélo${s.sport === 'brick' ? ` + ${nb(s.kmCourse)} km à pied` : ''}`);
-  if (!estJourJ(s.type) && s.cible) morceaux.push(`à ${s.cible}`);
-  return morceaux.filter(Boolean).join(', ');
-};
 
 export const texteAllure = (s: Seance): string | null => s.cible ?? (s.allure ? `${formatAllure(s.allure[0])} à ${formatAllure(s.allure[1])}/km` : null);
 

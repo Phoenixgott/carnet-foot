@@ -75,7 +75,7 @@ function Courbe({ mesure }: { mesure: Mesure }) {
   );
 }
 
-const NOMS_ACTIONS: Record<ActionHistorique, string> = { validee: 'validée', refusee: 'refusée', modifiee: 'modifiée', rouverte: 'rouverte', objectif: 'Objectif' };
+const NOMS_ACTIONS: Record<ActionHistorique, string> = { validee: 'validée', refusee: 'refusée', modifiee: 'modifiée', rouverte: 'rouverte', acceptee: 'acceptée d\'office', objectif: 'Objectif', allure: 'Allure' };
 
 export function Progres() {
   const { etat, plan } = useApp();

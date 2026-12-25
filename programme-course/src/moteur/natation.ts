@@ -31,7 +31,7 @@ export function continuNatation(n: number, p: Profil): number {
   return n === COMPLETE ? cible : arrondir(depart * (cible / depart) ** (acquis(n, p) / acquis(COMPLETE, p)));
 }
 
-const REPOS = 1.08; // pauses entre les blocs
+export const REPOS = 1.08; // pauses entre les blocs
 const INSTALLATION = 5; // minutes
 
 /** Durée idéale de la séance qui contient ce bloc continu. */

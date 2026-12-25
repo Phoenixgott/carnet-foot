@@ -16,16 +16,19 @@ export function allureSeuil(secondes: number, km: number, exposant = 1.06): numb
 /** Une allure de footing habituelle correspond à environ 82 % de la vitesse seuil. */
 export const PART_FOOTING = 0.82;
 
-export function seuilDuProfil(p: Pick<Profil, 'reference' | 'allureHabituelle'>): number {
+type ProfilCourse = Pick<Profil, 'reference' | 'allureHabituelle' | 'coefAllure'>;
+
+export function seuilDuProfil(p: ProfilCourse): number {
+  const coef = p.coefAllure ?? 1;
   if (p.reference) {
-    return allureSeuil(p.reference.secondes, p.reference.distance === '10k' ? KM.dix : KM.semi);
+    return coef * allureSeuil(p.reference.secondes, p.reference.distance === '10k' ? KM.dix : KM.semi);
   }
-  return p.allureHabituelle * PART_FOOTING;
+  return coef * p.allureHabituelle * PART_FOOTING;
 }
 
 /** Allure facile : celle de l'athlète, ramenée à 88 % de la vitesse seuil si elle est trop rapide. */
-export function allureFacile(p: Pick<Profil, 'reference' | 'allureHabituelle'>): number {
-  return Math.round(Math.max(p.allureHabituelle, seuilDuProfil(p) / 0.88));
+export function allureFacile(p: ProfilCourse): number {
+  return Math.round(Math.max((p.coefAllure ?? 1) * p.allureHabituelle, seuilDuProfil(p) / 0.88));
 }
 
 /** Allure tenable en course sur une distance donnée (s/km), à partir de l'allure seuil. */
@@ -34,7 +37,7 @@ export const allureCourse = (seuil: number, km: number): number => riegel(3600, 
 export interface AlluresPlan { recup: number; facile: number; marathon: number; semi: number; vite: number }
 
 /** Les cinq allures utilisées dans toutes les séances de course, en s/km. */
-export function alluresDuPlan(p: Pick<Profil, 'reference' | 'allureHabituelle'>, objectifMin: number): AlluresPlan {
+export function alluresDuPlan(p: ProfilCourse, objectifMin: number): AlluresPlan {
   const seuil = seuilDuProfil(p);
   const facile = allureFacile(p);
   const marathon = allureMarathon(objectifMin);
@@ -101,6 +104,15 @@ export function allureReelle(sport: Sport, km: number | null, minutes: number | 
   if (sport === 'course') return `${formatAllure((minutes * 60) / km)}/km`;
   if (sport === 'natation') return `${formatAllure((minutes * 6) / km)}/100 m`;
   return sport === 'velo' ? formatVitesse(km / (minutes / 60)) : null;
+}
+
+/** Bornes au-delà desquelles une saisie est sûrement une faute de frappe (min/km, min/100 m, km/h). */
+export function saisieDouteuse(sport: Sport, km: number | null, minutes: number | null): boolean {
+  if (!km || !minutes) return false;
+  if (sport === 'course') { const a = (minutes * 60) / km; return a < 150 || a > 900; }
+  if (sport === 'natation') { const a = (minutes * 6) / km; return a < 55 || a > 420; }
+  if (sport === 'velo') { const v = km / (minutes / 60); return v < 6 || v > 55; }
+  return false;
 }
 
 /** 25.5 -> « 25,5 km/h » */

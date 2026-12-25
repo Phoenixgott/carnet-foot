@@ -201,6 +201,14 @@ describe('contenu des phases', () => {
     expect(pic).toBeGreaterThanOrEqual(16);
     expect(pic).toBeLessThanOrEqual(21);
   });
+  test('base basse : la course longue passe avant les petites séances, 11 km au moins dès 15 km par semaine, 15 dès 20', () => {
+    for (const [volume, longue, mini] of [[15, 8, 11], [20, 10, 15], [25, 12, 16]] as const) {
+      const p = profil({ volumeHebdoKm: volume, longueRecenteKm: longue });
+      const c = genererPlan(contexte(p)).slice(11, 22);
+      expect(Math.max(...c.flatMap((s) => s.seances.filter((x) => x.type === 'longue').map((x) => x.kmCourse))), `base ${volume}`).toBeGreaterThanOrEqual(mini);
+      for (const s of c) expect(s.minutes).toBeLessThanOrEqual(s.plafond + 1);
+    }
+  });
   test('natation : 1,9 km d\'une traite mi-mai pour tous les niveaux, progression sans recul', () => {
     for (const continu of [25, 100, 500, 1000] as NiveauNatation[]) {
       for (const desJanvier of [true, false]) {

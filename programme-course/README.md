@@ -60,7 +60,10 @@ Sans ordinateur, `.github/workflows/apk.yml` compile l'APK sur GitHub quand ce d
 - Séance faite : ce que tu as noté, sans dépasser le prévu.
 - Séance « pas cette fois » : zéro.
 - Séance d'une semaine validée mais non notée : comptée comme faite.
-- Semaine jamais validée ni notée : zéro. Après une coupure, le plan repart à 70 % de la base.
+- Semaine commencée sans réponse : la proposition du premier jour est gardée d'office dès le lendemain. Elle reste modifiable (« Rouvrir pour adapter »).
+- Semaine finie avec des séances non notées : l'accueil demande « tout fait », « rien fait » ou le détail, pendant quatre semaines. Les semaines suivantes gardées d'office sont refaites d'après la réponse ; celles que tu as validées toi-même ne bougent pas.
+- Semaine d'avant l'installation : comptée comme une semaine habituelle du profil.
+- Après une coupure, le plan repart au moins à 70 % de la base.
 - Ressenti moyen de 8 ou plus, fatigue ou douleur signalée : pas de hausse la semaine suivante.
 
 **Placement.** Le moteur essaie tous les jours libres et garde la répartition qui espace le mieux les efforts. Rien la veille d'une course, rien d'intense ni de long dans les deux jours avant.
@@ -70,6 +73,12 @@ Sans ordinateur, `.github/workflows/apk.yml` compile l'APK sur GitHub quand ce d
 **Sortie longue.** 10 % de plus, au maximum, que la plus longue des 30 derniers jours, et 2h45 au plus. Pour le half, la règle s'applique à partir de la 4e semaine : avant, la base du marathon suffit.
 
 **Allures.** Toutes viennent du 10 km ou du semi indiqué (formule de Riegel) : facile, marathon (l'objectif), semi, vite (allure sur 5 km). La récupération est 8 % plus lente que le facile. Nage : l'allure indiquée, sinon 3:00, 2:50, 2:30 ou 2:15 aux 100 m selon la distance tenue sans arrêt. Vélo : la vitesse indiquée, sinon 25 km/h ; facile à 90 %, allure du half à 104 %, blocs soutenus à 114 %. Aucune fréquence cardiaque.
+
+**Allures qui suivent les progrès.** `src/moteur/ajustement.ts` compare les séances régulières notées (footing, sortie longue, natation continue, vélo) à l'allure prévue. Il faut trois séances d'un même sport en 28 jours (49 à vélo), un écart médian d'au moins 3 % en course, 6 % à vélo ou 7 % en natation, et un ressenti qui va dans le même sens (5 ou moins, 6 ou plus). La proposition fait la moitié du chemin, 3 % au plus. L'allure marathon, qui vient de l'objectif, ne change pas.
+
+**Petit volume avant le half.** Quand la semaine ne peut pas tout contenir, la course longue garde 22 % du temps, puis vient la grande sortie à vélo ; les petites séances se réduisent.
+
+**Rappels.** `src/moteur/rappels.ts` calcule la liste (testée), `src/rappels.ts` la transmet à Android. Tout est reprogrammé à chaque changement du plan, six semaines à l'avance.
 
 ## Le programme
 
@@ -112,6 +121,8 @@ Aucune source ne donne de fréquence idéale pour la natation avant un marathon.
 - Repli : 4h30 ou 4h45, ou « terminer » si l'estimation dépasse 4h45. L'objectif reste au choix.
 - Le prénom, l'alias et la base « 3 sorties depuis le 15/12/2026 » sont préremplis (`PERSONNAGE` et `BASE` dans `src/config.ts`) et affichés à l'accueil. Seules les informations absentes de la demande sont posées.
 - Le volume hebdomadaire n'était pas dans la demande. Il est facultatif, mais il rend le plan bien plus juste.
+- Rappels : la permission `USE_EXACT_ALARM` les fait arriver à l'heure sans écran de réglage. Le Play Store la réserve aux agendas et aux réveils : à revoir avant une éventuelle publication.
+- Les seuils des ajustements d'allure (3 séances, 3 %) sont des choix prudents, pas des valeurs tirées d'une étude.
 - Technique : React, TypeScript et Vite, Capacitor 8 (la version 9 demande Node 24). Sauvegarde Google désactivée, pour que les données restent sur le téléphone. La permission Internet est celle de Capacitor ; une règle de sécurité interdit toute connexion extérieure.
 
 ## Tests manuels
@@ -132,4 +143,7 @@ Sur le téléphone, avant de t'en servir :
 - [ ] Mode avion : tout fonctionne.
 - [ ] Mode sombre, et grande taille de police du téléphone : rien n'est coupé.
 - [ ] Régler la date du téléphone au 12/01/2027 : la séance s'affiche, « Fait » enregistre le ressenti. Remettre ensuite la date automatique.
+- [ ] Outils, Rappels, « Activer » : Android demande l'autorisation. « Faire un essai », puis quitter l'app : la notification arrive en 10 secondes environ, avec une petite tulipe.
+- [ ] Régler l'heure du rappel deux minutes plus tard un jour de séance : il arrive à l'heure, même écran éteint. Même essai après un redémarrage du téléphone.
+- [ ] Noter une natation de 950 m en 35 min : 3:41/100 m s'affiche.
 - [ ] Copier la sauvegarde, tout effacer, restaurer : tout revient.
